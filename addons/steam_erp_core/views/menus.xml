@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_steam_erp_root"
+              name="STEAM ERP"
+              sequence="10"/>
+
+    <menuitem id="menu_steam_lms_root"
+              name="LMS Đào tạo"
+              parent="menu_steam_erp_root"
+              sequence="10"/>
+
+    <menuitem id="menu_steam_lms_classroom"
+              name="Classrooms"
+              parent="menu_steam_lms_root"
+              action="action_lms_classroom"
+              sequence="10"/>
+
+    <menuitem id="menu_steam_lms_session"
+              name="Teaching Sessions"
+              parent="menu_steam_lms_root"
+              action="action_lms_session"
+              sequence="20"/>
+
+    <menuitem id="menu_steam_ams_root"
+              name="AMS Tài sản"
+              parent="menu_steam_erp_root"
+              sequence="20"/>
+
+    <menuitem id="menu_steam_ams_asset"
+              name="Assets &amp; QR Kits"
+              parent="menu_steam_ams_root"
+              action="action_ams_asset"
+              sequence="10"/>
+</odoo>

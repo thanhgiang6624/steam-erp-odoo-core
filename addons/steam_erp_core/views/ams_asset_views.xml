@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ams_asset_tree" model="ir.ui.view">
+        <field name="name">ams.asset.tree</field>
+        <field name="model">ams.asset</field>
+        <field name="arch" type="xml">
+            <tree string="STEAM Assets">
+                <field name="asset_code"/>
+                <field name="name"/>
+                <field name="category"/>
+                <field name="branch_code"/>
+                <field name="reserved_classroom_id"/>
+                <field name="custodian_employee_id"/>
+                <field name="usage_hours"/>
+                <field name="maintenance_threshold_hours"/>
+                <field name="state" widget="badge"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_ams_asset_form" model="ir.ui.view">
+        <field name="name">ams.asset.form</field>
+        <field name="model">ams.asset</field>
+        <field name="arch" type="xml">
+            <form string="STEAM Asset">
+                <header>
+                    <button name="generate_qr_hash_and_image"
+                            string="Generate QR Code"
+                            type="object"
+                            class="btn-secondary"/>
+                    <field name="state" widget="statusbar" statusbar_visible="AVAILABLE,RESERVED,ASSIGNED,MAINTENANCE,RETIRED"/>
+                </header>
+                <sheet>
+                    <field name="qr_code_image" widget="image" class="oe_avatar"/>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="asset_code" placeholder="KIT-RBT-014"/>
+                        </h1>
+                        <h3>
+                            <field name="name" placeholder="Asset Name"/>
+                        </h3>
+                    </div>
+                    <group>
+                        <group string="Identification &amp; Assignment">
+                            <field name="qr_hash" readonly="1"/>
+                            <field name="category"/>
+                            <field name="branch_code"/>
+                            <field name="branch_name"/>
+                            <field name="reserved_classroom_id"/>
+                            <field name="custodian_employee_id"/>
+                        </group>
+                        <group string="Lifecycle &amp; Depreciation">
+                            <field name="purchase_order_id"/>
+                            <field name="picking_id"/>
+                            <field name="purchase_value"/>
+                            <field name="accumulated_depreciation"/>
+                            <field name="useful_life_months"/>
+                            <field name="usage_hours"/>
+                            <field name="maintenance_threshold_hours"/>
+                            <field name="next_maintenance_date"/>
+                        </group>
+                    </group>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_ams_asset" model="ir.actions.act_window">
+        <field name="name">Assets &amp; QR Kits</field>
+        <field name="res_model">ams.asset</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+</odoo>

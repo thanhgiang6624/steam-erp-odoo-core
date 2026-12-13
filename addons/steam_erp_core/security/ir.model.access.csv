@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_lms_classroom_user,lms.classroom.user,model_lms_classroom,base.group_user,1,1,1,1
+access_lms_session_user,lms.session.user,model_lms_session,base.group_user,1,1,1,1
+access_lms_session_attendance_user,lms.session.attendance.user,model_lms_session_attendance,base.group_user,1,1,1,1
+access_ams_asset_user,ams.asset.user,model_ams_asset,base.group_user,1,1,1,1

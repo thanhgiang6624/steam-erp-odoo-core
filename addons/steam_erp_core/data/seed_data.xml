@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Products: Course & Equipment -->
+        <record id="product_steam_robotics_101" model="product.product">
+            <field name="name">Khóa học Lập trình Robotics Cơ bản (16 buổi)</field>
+            <field name="default_code">STEAM-ROBOTICS-101</field>
+            <field name="type">service</field>
+            <field name="list_price">8500000.0</field>
+            <field name="sale_ok" eval="True"/>
+            <field name="purchase_ok" eval="False"/>
+        </record>
+
+        <record id="product_kit_spike_prime" model="product.product">
+            <field name="name">Bộ Lego Education Spike Prime</field>
+            <field name="default_code">KIT-SPIKE-PRIME</field>
+            <field name="type">product</field>
+            <field name="list_price">11500000.0</field>
+            <field name="standard_price">11500000.0</field>
+            <field name="sale_ok" eval="False"/>
+            <field name="purchase_ok" eval="True"/>
+        </record>
+
+        <!-- Supplier / Vendor -->
+        <record id="partner_vendor_viet_tech" model="res.partner">
+            <field name="name">Công ty TNHH Thiết bị Giáo dục Công nghệ Việt</field>
+            <field name="tax_code">0108889999</field>
+            <field name="vat">0108889999</field>
+            <field name="is_vendor" eval="True"/>
+            <field name="is_company" eval="True"/>
+            <field name="supplier_rank">1</field>
+            <field name="city">Hà Nội</field>
+        </record>
+
+        <!-- HR Employees: Instructor & Branch Manager -->
+        <record id="employee_instructor_nam" model="hr.employee">
+            <field name="name">Lê Hoàng Nam</field>
+            <field name="employee_code">EMP-GV-012</field>
+            <field name="telegram_user_id">554433221</field>
+            <field name="job_role">INSTRUCTOR</field>
+            <field name="employment_status">ACTIVE</field>
+        </record>
+
+        <record id="employee_manager_bao" model="hr.employee">
+            <field name="name">Trần Quốc Bảo</field>
+            <field name="employee_code">EMP-MGR-001</field>
+            <field name="telegram_user_id">882910442</field>
+            <field name="job_role">MANAGER</field>
+            <field name="employment_status">ACTIVE</field>
+        </record>
+
+        <!-- LMS eLearning Channel, Classroom & Session -->
+        <record id="slide_channel_robotics_101" model="slide.channel">
+            <field name="name">STEAM Robotics Cơ bản 101</field>
+            <field name="channel_type">training</field>
+            <field name="enroll">invite</field>
+        </record>
+
+        <record id="classroom_hn01_t7cn" model="lms.classroom">
+            <field name="code">CLS-HN01-T7CN</field>
+            <field name="name">Robotics Cơ bản T7-CN Sáng</field>
+            <field name="course_code">STEAM-ROBOTICS-101</field>
+            <field name="slide_channel_id" ref="slide_channel_robotics_101"/>
+            <field name="instructor_id" ref="employee_instructor_nam"/>
+            <field name="branch_code">HN01</field>
+            <field name="max_capacity">15</field>
+            <field name="available_seats">15</field>
+            <field name="schedule_slot">T7_CN_0800_1000</field>
+            <field name="state">OPEN</field>
+        </record>
+
+        <record id="session_20261212_01" model="lms.session">
+            <field name="session_code">SES-20261212-01</field>
+            <field name="classroom_id" ref="classroom_hn01_t7cn"/>
+            <field name="instructor_id" ref="employee_instructor_nam"/>
+            <field name="session_date">2026-12-12</field>
+            <field name="start_time">8.0</field>
+            <field name="end_time">10.0</field>
+            <field name="state">SCHEDULED</field>
+        </record>
+
+        <!-- AMS Assets -->
+        <record id="asset_kit_rbt_014" model="ams.asset">
+            <field name="asset_code">KIT-RBT-014</field>
+            <field name="qr_hash">a1b2c3d4e5f60718293a4b5c6d7e8f9011223344556677889900aabbccdde014</field>
+            <field name="name">Bộ Kit Lego Spike Prime #14</field>
+            <field name="category">ROBOTICS_KIT</field>
+            <field name="branch_code">HN01</field>
+            <field name="branch_name">Cơ sở Thanh Xuân - Hà Nội</field>
+            <field name="purchase_value">11500000.0</field>
+            <field name="usage_hours">12</field>
+            <field name="maintenance_threshold_hours">100</field>
+            <field name="state">AVAILABLE</field>
+        </record>
+
+        <record id="asset_kit_rbt_015" model="ams.asset">
+            <field name="asset_code">KIT-RBT-015</field>
+            <field name="qr_hash">a1b2c3d4e5f60718293a4b5c6d7e8f9011223344556677889900aabbccdde015</field>
+            <field name="name">Bộ Kit Lego Spike Prime #15</field>
+            <field name="category">ROBOTICS_KIT</field>
+            <field name="branch_code">HN01</field>
+            <field name="branch_name">Cơ sở Thanh Xuân - Hà Nội</field>
+            <field name="purchase_value">11500000.0</field>
+            <field name="usage_hours">8</field>
+            <field name="maintenance_threshold_hours">100</field>
+            <field name="state">AVAILABLE</field>
+        </record>
+
+        <record id="asset_lap_001" model="ams.asset">
+            <field name="asset_code">LAP-001</field>
+            <field name="qr_hash">b1c2d3e4f5a60718293a4b5c6d7e8f9011223344556677889900aabbccdde001</field>
+            <field name="name">Laptop Dell Latitude Giảng Viên #01</field>
+            <field name="category">LAPTOP</field>
+            <field name="branch_code">HN01</field>
+            <field name="branch_name">Cơ sở Thanh Xuân - Hà Nội</field>
+            <field name="reserved_classroom_id" ref="classroom_hn01_t7cn"/>
+            <field name="purchase_value">18000000.0</field>
+            <field name="usage_hours">35</field>
+            <field name="maintenance_threshold_hours">200</field>
+            <field name="state">RESERVED</field>
+        </record>
+
+        <record id="asset_prj_002" model="ams.asset">
+            <field name="asset_code">PRJ-002</field>
+            <field name="qr_hash">c1d2e3f4a5b60718293a4b5c6d7e8f9011223344556677889900aabbccdde002</field>
+            <field name="name">Máy chiếu Epson Phòng 201 #02</field>
+            <field name="category">PROJECTOR</field>
+            <field name="branch_code">HN01</field>
+            <field name="branch_name">Cơ sở Thanh Xuân - Hà Nội</field>
+            <field name="reserved_classroom_id" ref="classroom_hn01_t7cn"/>
+            <field name="purchase_value">14000000.0</field>
+            <field name="usage_hours">40</field>
+            <field name="maintenance_threshold_hours">250</field>
+            <field name="state">RESERVED</field>
+        </record>
+
+        <record id="asset_kit_rbt_008" model="ams.asset">
+            <field name="asset_code">KIT-RBT-008</field>
+            <field name="qr_hash">a1b2c3d4e5f60718293a4b5c6d7e8f9011223344556677889900aabbccdde008</field>
+            <field name="name">Bộ Kit Lego Spike Prime #08</field>
+            <field name="category">ROBOTICS_KIT</field>
+            <field name="branch_code">HN01</field>
+            <field name="branch_name">Cơ sở Thanh Xuân - Hà Nội</field>
+            <field name="purchase_value">11500000.0</field>
+            <field name="usage_hours">120</field>
+            <field name="maintenance_threshold_hours">100</field>
+            <field name="next_maintenance_date">2026-12-15</field>
+            <field name="state">AVAILABLE</field>
+        </record>
+
+        <!-- Sample Purchase Order for 3-Way AP Matching -->
+        <record id="po_2026_0031" model="purchase.order">
+            <field name="name">PO-2026-0031</field>
+            <field name="partner_id" ref="partner_vendor_viet_tech"/>
+            <field name="date_order">2026-12-10 08:00:00</field>
+            <field name="state">purchase</field>
+            <field name="ap_reconciliation_status">NOT_MATCHED</field>
+        </record>
+
+        <record id="po_line_2026_0031_kit" model="purchase.order.line">
+            <field name="order_id" ref="po_2026_0031"/>
+            <field name="product_id" ref="product_kit_spike_prime"/>
+            <field name="name">Bộ Lego Education Spike Prime</field>
+            <field name="product_qty">10.0</field>
+            <field name="product_uom" ref="uom.product_uom_unit"/>
+            <field name="price_unit">11500000.0</field>
+            <field name="date_planned">2026-12-11 08:00:00</field>
+        </record>
+    </data>
+</odoo>
