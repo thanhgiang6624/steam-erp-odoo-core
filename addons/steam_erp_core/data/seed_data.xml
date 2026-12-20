@@ -166,5 +166,76 @@
             <field name="price_unit">11500000.0</field>
             <field name="date_planned">2026-12-11 08:00:00</field>
         </record>
+
+        <record id="grn_wh_in_00045" model="stock.picking">
+            <field name="name">WH/IN/00045</field>
+            <field name="partner_id" ref="partner_vendor_viet_tech"/>
+            <field name="picking_type_id" ref="stock.picking_type_in"/>
+            <field name="location_id" ref="stock.stock_location_suppliers"/>
+            <field name="location_dest_id" ref="stock.stock_location_stock"/>
+            <field name="purchase_id" ref="po_2026_0031"/>
+            <field name="origin">PO-2026-0031</field>
+            <field name="scheduled_date">2026-12-11 15:00:00</field>
+            <field name="date_done">2026-12-11 15:20:00</field>
+            <field name="state">done</field>
+        </record>
+
+        <record id="move_wh_in_00045_kit" model="stock.move">
+            <field name="name">Bộ Lego Education Spike Prime (WH/IN/00045)</field>
+            <field name="picking_id" ref="grn_wh_in_00045"/>
+            <field name="product_id" ref="product_kit_spike_prime"/>
+            <field name="product_uom_qty">10.0</field>
+            <field name="quantity">10.0</field>
+            <field name="product_uom" ref="uom.product_uom_unit"/>
+            <field name="location_id" ref="stock.stock_location_suppliers"/>
+            <field name="location_dest_id" ref="stock.stock_location_stock"/>
+            <field name="purchase_line_id" ref="po_line_2026_0031_kit"/>
+            <field name="state">done</field>
+        </record>
+
+        <!-- Second Sample Purchase Order with Partial GRN (8/10) for UC-02 E2 Discrepancy Testing -->
+        <record id="po_2026_0032" model="purchase.order">
+            <field name="name">PO-2026-0032</field>
+            <field name="partner_id" ref="partner_vendor_viet_tech"/>
+            <field name="date_order">2026-12-11 09:00:00</field>
+            <field name="state">purchase</field>
+            <field name="ap_reconciliation_status">NOT_MATCHED</field>
+        </record>
+
+        <record id="po_line_2026_0032_kit" model="purchase.order.line">
+            <field name="order_id" ref="po_2026_0032"/>
+            <field name="product_id" ref="product_kit_spike_prime"/>
+            <field name="name">Bộ Lego Education Spike Prime</field>
+            <field name="product_qty">10.0</field>
+            <field name="product_uom" ref="uom.product_uom_unit"/>
+            <field name="price_unit">11500000.0</field>
+            <field name="date_planned">2026-12-12 08:00:00</field>
+        </record>
+
+        <record id="grn_wh_in_00046" model="stock.picking">
+            <field name="name">WH/IN/00046</field>
+            <field name="partner_id" ref="partner_vendor_viet_tech"/>
+            <field name="picking_type_id" ref="stock.picking_type_in"/>
+            <field name="location_id" ref="stock.stock_location_suppliers"/>
+            <field name="location_dest_id" ref="stock.stock_location_stock"/>
+            <field name="purchase_id" ref="po_2026_0032"/>
+            <field name="origin">PO-2026-0032</field>
+            <field name="scheduled_date">2026-12-12 10:00:00</field>
+            <field name="date_done">2026-12-12 10:15:00</field>
+            <field name="state">done</field>
+        </record>
+
+        <record id="move_wh_in_00046_kit" model="stock.move">
+            <field name="name">Bộ Lego Education Spike Prime (WH/IN/00046)</field>
+            <field name="picking_id" ref="grn_wh_in_00046"/>
+            <field name="product_id" ref="product_kit_spike_prime"/>
+            <field name="product_uom_qty">10.0</field>
+            <field name="quantity">8.0</field>
+            <field name="product_uom" ref="uom.product_uom_unit"/>
+            <field name="location_id" ref="stock.stock_location_suppliers"/>
+            <field name="location_dest_id" ref="stock.stock_location_stock"/>
+            <field name="purchase_line_id" ref="po_line_2026_0032_kit"/>
+            <field name="state">done</field>
+        </record>
     </data>
 </odoo>

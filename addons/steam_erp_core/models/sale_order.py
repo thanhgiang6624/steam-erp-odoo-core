@@ -130,6 +130,16 @@ class SaleOrder(models.Model):
     def process_remote_approval(self, decision, approver_name='', note=''):
         """Apply manager Telegram decision for TUITION_CREDIT_LIMIT approval."""
         self.ensure_one()
+        if decision == 'APPROVED' and self.erp_enrollment_state in ('CONFIRMED', 'PAID_FULL'):
+            return self.erp_enrollment_state
+        if decision == 'REJECTED' and self.erp_enrollment_state == 'CANCELLED':
+            return self.erp_enrollment_state
+        if self.erp_enrollment_state != 'PENDING_APPROVAL':
+            raise ValidationError(
+                _('Order %s is in state %s and cannot process %s approval.')
+                % (self.name, self.erp_enrollment_state, decision)
+            )
+
         if decision == 'APPROVED':
             unpaid_portion = max(self.amount_total - self.erp_amount_paid, 0.0)
             partner = self.partner_id.sudo()
@@ -139,6 +149,7 @@ class SaleOrder(models.Model):
             self._confirm_enrollment_and_reserve_resources()
             if self.amount_total > 0 and self.erp_amount_paid >= self.amount_total:
                 self.write({'erp_enrollment_state': 'PAID_FULL'})
+                self._trigger_einvoice_gateway()
         else:
             if self.state not in ('cancel',):
                 self.action_cancel()
@@ -232,6 +243,11 @@ class SaleOrder(models.Model):
                 'einvoice_triggered': bool(self.erp_enrollment_state == 'PAID_FULL'),
                 'duplicate': True,
             }
+
+        if float(amount) <= 0:
+            raise ValidationError(_('Payment amount must be greater than 0.'))
+        if self.erp_enrollment_state == 'CANCELLED':
+            raise ValidationError(_('Cannot record payment for a CANCELLED order.'))
 
         processed_keys.append(payment_idempotency_key)
         new_amount_paid = (self.erp_amount_paid or 0.0) + float(amount)

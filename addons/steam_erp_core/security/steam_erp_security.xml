@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+        <record id="module_category_steam_erp" model="ir.module.category">
+            <field name="name">STEAM ERP</field>
+            <field name="description">Role-based access control for STEAM ERP Core (OMS, LMS, AMS, HRM, AP)</field>
+            <field name="sequence">50</field>
+        </record>
+
+        <record id="group_steam_erp_admission" model="res.groups">
+            <field name="name">Admission Staff</field>
+            <field name="category_id" ref="module_category_steam_erp"/>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        </record>
+
+        <record id="group_steam_erp_instructor" model="res.groups">
+            <field name="name">Instructor</field>
+            <field name="category_id" ref="module_category_steam_erp"/>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        </record>
+
+        <record id="group_steam_erp_warehouse" model="res.groups">
+            <field name="name">Warehouse &amp; Asset Staff</field>
+            <field name="category_id" ref="module_category_steam_erp"/>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        </record>
+
+        <record id="group_steam_erp_accountant" model="res.groups">
+            <field name="name">Chief Accountant</field>
+            <field name="category_id" ref="module_category_steam_erp"/>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        </record>
+
+        <record id="group_steam_erp_manager" model="res.groups">
+            <field name="name">Branch Manager</field>
+            <field name="category_id" ref="module_category_steam_erp"/>
+            <field name="implied_ids" eval="[
+                (4, ref('group_steam_erp_admission')),
+                (4, ref('group_steam_erp_instructor')),
+                (4, ref('group_steam_erp_warehouse')),
+                (4, ref('group_steam_erp_accountant'))
+            ]"/>
+        </record>
+    </data>
+</odoo>

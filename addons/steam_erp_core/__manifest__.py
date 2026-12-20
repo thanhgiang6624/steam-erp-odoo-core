@@ -16,6 +16,7 @@
         'website_slides',
     ],
     'data': [
+        'security/steam_erp_security.xml',
         'security/ir.model.access.csv',
         'data/seed_data.xml',
         'data/cron_jobs.xml',

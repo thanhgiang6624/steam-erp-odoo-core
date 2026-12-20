@@ -106,6 +106,20 @@ class SteamErpApiController(http.Controller):
             return dt_value
         return dt_value.replace(tzinfo=timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 
+    @staticmethod
+    def _parse_non_negative_float(value, field_name, allow_zero=True):
+        """Safely parse a numeric field, rejecting non-numeric or invalid values."""
+        if value is None or isinstance(value, bool):
+            return None, {'field': field_name, 'detail': f'{field_name} must be a valid number'}
+        try:
+            parsed = float(value)
+        except (TypeError, ValueError):
+            return None, {'field': field_name, 'detail': f'{field_name} must be numeric'}
+        if parsed < 0 or (not allow_zero and parsed <= 0):
+            comparator = '>= 0' if allow_zero else '> 0'
+            return None, {'field': field_name, 'detail': f'{field_name} must be {comparator}'}
+        return parsed, None
+
     @http.route('/api/v1/erp/health', type='http', auth='public', methods=['GET'], csrf=False)
     def health_check(self, **kwargs):
         """Return service health status envelope."""
@@ -141,8 +155,8 @@ class SteamErpApiController(http.Controller):
         student_data = payload.get('student') or {}
         course_code = payload.get('course_code')
         classroom_code = payload.get('classroom_code')
-        tuition_fee = payload.get('tuition_fee')
-        paid_amount = float(payload.get('paid_amount') or 0.0)
+        raw_tuition_fee = payload.get('tuition_fee')
+        raw_paid_amount = payload.get('paid_amount', 0.0)
 
         missing = []
         if not idempotency_key:
@@ -153,10 +167,23 @@ class SteamErpApiController(http.Controller):
             missing.append({'field': 'course_code', 'detail': 'course_code is required'})
         if not classroom_code:
             missing.append({'field': 'classroom_code', 'detail': 'classroom_code is required'})
-        if tuition_fee is None:
+        if raw_tuition_fee is None:
             missing.append({'field': 'tuition_fee', 'detail': 'tuition_fee is required'})
+            tuition_fee = None
+        else:
+            tuition_fee, fee_err = self._parse_non_negative_float(raw_tuition_fee, 'tuition_fee', allow_zero=True)
+            if fee_err:
+                missing.append(fee_err)
+
+        paid_amount, paid_err = self._parse_non_negative_float(
+            0.0 if raw_paid_amount is None else raw_paid_amount,
+            'paid_amount',
+            allow_zero=True,
+        )
+        if paid_err:
+            missing.append(paid_err)
         if missing:
-            return self._error('ERR_VALIDATION_FAILED', 'Missing required fields.', errors=missing, status=400)
+            return self._error('ERR_VALIDATION_FAILED', 'Missing or invalid required fields.', errors=missing, status=400)
 
         SaleOrder = env['sale.order']
         existing_order = SaleOrder.search([('idempotency_key', '=', idempotency_key)], limit=1)
@@ -325,12 +352,21 @@ class SteamErpApiController(http.Controller):
             or request.httprequest.headers.get('X-Idempotency-Key')
         )
         order_name = payload.get('order_name')
-        amount = payload.get('amount')
+        raw_amount = payload.get('amount')
 
-        if not idempotency_key or not order_name or amount is None:
+        if not idempotency_key or not order_name or raw_amount is None:
             return self._error(
                 'ERR_VALIDATION_FAILED',
                 'idempotency_key, order_name, and amount are required.',
+                status=400,
+            )
+
+        amount, amount_err = self._parse_non_negative_float(raw_amount, 'amount', allow_zero=False)
+        if amount_err:
+            return self._error(
+                'ERR_VALIDATION_FAILED',
+                'Invalid payment amount.',
+                errors=[amount_err],
                 status=400,
             )
 

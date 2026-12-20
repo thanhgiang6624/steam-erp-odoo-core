@@ -187,6 +187,10 @@ class LmsSession(models.Model):
     def action_complete_session_and_attendance(self):
         """Enforce BR-03 Part 1, unlock eLearning, sync HR attendance, and update assets."""
         for session in self:
+            if session.state == 'COMPLETED':
+                raise ValidationError(
+                    _('Session %s is already completed.') % session.session_code
+                )
             if not session.instructor_checked_in:
                 raise ValidationError(
                     _('BR-03: Instructor must check in before completing session %s.')
