@@ -1,619 +1,1652 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>STEAM ERP Core (Odoo 17) — Interactive Business Rule Demo</title>
+<title>STEAM ERP Core — Quản trị Tuyển sinh, Đào tạo &amp; Tài sản</title>
 <style>
   :root {
-    --bg: #07111f;
-    --bg-elev: #0d1b2f;
-    --card: #11233d;
-    --card-alt: #0b182a;
-    --border: #1f3a5f;
-    --text: #e6eef9;
-    --muted: #93abc9;
-    --accent: #38bdf8;
-    --accent-strong: #0ea5e9;
-    --success: #22c55e;
-    --warn: #f59e0b;
-    --danger: #ef4444;
-    --purple: #a78bfa;
+    --bg: #F7F8FA;
+    --surface: #FFFFFF;
+    --surface-alt: #F2F4F7;
+    --border: #E4E7EC;
+    --border-strong: #D0D5DD;
+    --text: #101828;
+    --text-2: #475467;
+    --muted: #667085;
+
+    --accent: #1D4ED8;
+    --accent-hover: #1E40AF;
+    --accent-soft: #EFF6FF;
+    --accent-border: #BFDBFE;
+
+    --ok-bg: #ECFDF3;
+    --ok-text: #027A48;
+    --ok-border: #ABEFC6;
+    --warn-bg: #FFFAEB;
+    --warn-text: #B54708;
+    --warn-border: #FEDF89;
+    --err-bg: #FEF3F2;
+    --err-text: #B42318;
+    --err-border: #FECDCA;
+    --neu-bg: #F2F4F7;
+    --neu-text: #344054;
+    --neu-border: #D0D5DD;
+
+    --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.04);
+    --shadow-md: 0 4px 12px rgba(16, 24, 40, 0.08);
+    --shadow-drawer: -8px 0 28px rgba(16, 24, 40, 0.12);
+
+    --radius-card: 10px;
+    --radius-ctrl: 7px;
+    --sidebar-w: 248px;
+    --topbar-h: 56px;
+
+    --sans: Inter, "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
     --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   }
-  * { box-sizing: border-box; }
-  body {
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html, body {
     margin: 0;
-    background: radial-gradient(circle at top right, #102a49 0%, var(--bg) 52%);
+    padding: 0;
+    background: var(--bg);
     color: var(--text);
     font-family: var(--sans);
-    line-height: 1.45;
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .num, .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mono {
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+
+  /* App Shell */
+  .app-shell {
+    display: flex;
     min-height: 100vh;
   }
-  .shell {
-    max-width: 1320px;
-    margin: 0 auto;
-    padding: 20px;
-  }
-  header {
+
+  /* Sidebar */
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--sidebar-w);
+    background: var(--surface);
+    border-right: 1px solid var(--border);
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
+    z-index: 40;
+    transition: transform 0.2s ease;
+  }
+
+  .sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: var(--topbar-h);
+    padding: 0 18px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--text);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  .brand-sub {
+    font-size: 11.5px;
+    color: var(--muted);
+    font-weight: 500;
+    line-height: 1.2;
+    margin-top: 1px;
+  }
+
+  .sidebar-section {
+    padding: 16px 12px 8px;
+  }
+
+  .sidebar-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0 10px;
+    margin-bottom: 6px;
+  }
+
+  .nav-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-ctrl);
+    background: transparent;
+    color: var(--text-2);
+    font-family: var(--sans);
+    font-size: 13.5px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    text-decoration: none;
+  }
+
+  .nav-item svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    color: var(--muted);
+    transition: color 0.12s ease;
+  }
+
+  .nav-item:hover {
+    background: var(--surface-alt);
+    color: var(--text);
+  }
+
+  .nav-item:hover svg {
+    color: var(--text-2);
+  }
+
+  .nav-item.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent-border);
+    font-weight: 600;
+  }
+
+  .nav-item.active svg {
+    color: var(--accent);
+  }
+
+  .nav-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .nav-code {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+
+  .nav-item.active .nav-code {
+    color: var(--accent);
+    opacity: 0.85;
+  }
+
+  .sidebar-footer {
+    margin-top: auto;
+    border-top: 1px solid var(--border);
+    padding: 12px;
+  }
+
+  .switcher-link {
+    display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 14px;
-    padding: 18px 22px;
-    background: linear-gradient(135deg, #0d213a 0%, #091729 100%);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-    margin-bottom: 18px;
+    padding: 7px 10px;
+    border-radius: var(--radius-ctrl);
+    color: var(--text-2);
+    font-size: 12.5px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background 0.12s ease, color 0.12s ease;
   }
-  .brand h1 {
-    margin: 0;
-    font-size: 1.25rem;
-    letter-spacing: -0.01em;
+
+  .switcher-link:hover {
+    background: var(--surface-alt);
+    color: var(--text);
+  }
+
+  .switcher-link.current {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .switcher-port {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .switcher-link.current .switcher-port {
+    color: var(--accent);
+  }
+
+  .persist-badge {
+    margin-top: 10px;
+    padding: 7px 10px;
+    border-radius: var(--radius-ctrl);
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11.5px;
+    color: var(--text-2);
+    min-width: 0;
+  }
+
+  .persist-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #12B76A;
+    flex-shrink: 0;
+  }
+
+  .persist-dot.off {
+    background: var(--muted);
+  }
+
+  .persist-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Main Area */
+  .main-wrap {
+    flex: 1;
+    margin-left: var(--sidebar-w);
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Topbar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    height: var(--topbar-h);
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 28px;
+    z-index: 30;
+    gap: 12px;
+  }
+
+  .topbar-left {
     display: flex;
     align-items: center;
     gap: 10px;
+    min-width: 0;
   }
-  .brand .subtitle {
+
+  .mobile-menu-btn {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-ctrl);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    padding: 0;
+    flex-shrink: 0;
+  }
+
+  .breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
     color: var(--muted);
-    font-size: 0.85rem;
-    margin-top: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .badge {
+
+  .breadcrumb .sep { color: var(--border-strong); }
+  .breadcrumb .current { color: var(--text); font-weight: 600; }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .status-pill {
     display: inline-flex;
     align-items: center;
-    padding: 3px 9px;
+    gap: 6px;
+    padding: 5px 10px;
     border-radius: 999px;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 500;
+    background: var(--ok-bg);
+    color: var(--ok-text);
+    border: 1px solid var(--ok-border);
+    cursor: pointer;
+    transition: opacity 0.12s ease;
   }
-  .badge-up { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
-  .badge-info { background: rgba(56, 189, 248, 0.15); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
-  .badge-warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
-  .badge-danger { background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); }
-  .badge-purple { background: rgba(167, 139, 250, 0.16); color: #c4b5fd; border: 1px solid rgba(167, 139, 250, 0.4); }
-  .badge-muted { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }
-  .header-actions {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    flex-wrap: wrap;
+
+  .status-pill:hover { opacity: 0.88; }
+
+  .status-pill.err {
+    background: var(--err-bg);
+    color: var(--err-text);
+    border-color: var(--err-border);
   }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  /* Workspace */
+  .workspace {
+    width: 100%;
+    max-width: 1180px;
+    padding: 24px 28px 40px;
+  }
+
+  /* KPI Strip */
   .kpi-strip {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 12px;
-    margin-bottom: 18px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 22px;
   }
-  .kpi {
-    background: var(--bg-elev);
+
+  .kpi-card {
+    background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 13px 16px;
+    border-radius: var(--radius-card);
+    padding: 16px 18px;
+    box-shadow: var(--shadow-sm);
   }
-  .kpi .label { color: var(--muted); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.04em; }
-  .kpi .value { font-size: 1.45rem; font-weight: 700; margin-top: 3px; color: #f8fafc; }
-  .kpi .hint { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
-  nav.tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 16px;
-    border-bottom: 1px solid var(--border);
-    padding-bottom: 10px;
-  }
-  .tab-btn {
-    background: var(--bg-elev);
+
+  .kpi-label {
+    font-size: 12px;
+    font-weight: 500;
     color: var(--muted);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 10px 15px;
-    font-size: 0.86rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
   }
-  .tab-btn:hover { color: var(--text); border-color: var(--accent); }
-  .tab-btn.active {
-    background: linear-gradient(135deg, #0284c7, #0369a1);
-    color: #fff;
-    border-color: #38bdf8;
-    box-shadow: 0 4px 14px rgba(14, 165, 233, 0.25);
+
+  .kpi-value {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text);
+    margin-top: 6px;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
   }
+
+  .kpi-hint {
+    font-size: 12px;
+    color: var(--text-2);
+    margin-top: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Panels */
   .tab-panel { display: none; }
   .tab-panel.active { display: block; }
+
+  .page-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .page-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.015em;
+  }
+
+  .page-desc {
+    margin: 3px 0 0;
+    font-size: 13px;
+    color: var(--text-2);
+  }
+
   .grid-2 {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
     margin-bottom: 16px;
   }
-  .card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 13px;
-    padding: 18px;
+
+  .grid-asym {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 16px;
     margin-bottom: 16px;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
   }
-  .card h2 {
-    margin: 0 0 6px 0;
-    font-size: 1.02rem;
-    color: #f8fafc;
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+
+  .grid-2 > .card,
+  .grid-asym > .card {
+    margin-bottom: 0;
+  }
+
+  .card-head {
+    padding: 15px 18px;
+    border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-  }
-  .card p.desc { margin: 0 0 14px 0; font-size: 0.83rem; color: var(--muted); }
-  .form-row {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
     gap: 10px;
-    margin-bottom: 10px;
+    flex-wrap: wrap;
   }
+
+  .card-title {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  .card-sub {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .card-body {
+    padding: 18px;
+  }
+
+  /* Badges */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    border: 1px solid transparent;
+    white-space: nowrap;
+    line-height: 1.5;
+  }
+
+  .badge-ok { background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok-border); }
+  .badge-warn { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
+  .badge-err { background: var(--err-bg); color: var(--err-text); border-color: var(--err-border); }
+  .badge-neu { background: var(--neu-bg); color: var(--neu-text); border-color: var(--neu-border); }
+  .badge-accent { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+
+  /* Forms */
+  .preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .pill-btn {
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text-2);
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  }
+
+  .pill-btn:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: var(--accent);
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
   label.field {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    font-size: 0.78rem;
-    color: var(--muted);
+    gap: 5px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-2);
   }
+
   input, select {
-    background: var(--card-alt);
+    width: 100%;
+    height: 36px;
+    padding: 0 11px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-ctrl);
+    background: var(--surface);
     color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 8px 10px;
-    font-size: 0.86rem;
+    font-family: var(--sans);
+    font-size: 13.5px;
     outline: none;
+    transition: border-color 0.12s ease, box-shadow 0.12s ease;
   }
-  input:focus, select:focus { border-color: var(--accent); }
-  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px 0; }
-  button.btn {
-    background: #173459;
+
+  input:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+  }
+
+  input.mono-input {
+    font-family: var(--mono);
+    font-size: 12.5px;
+  }
+
+  /* Buttons */
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 35px;
+    padding: 0 13px;
+    border-radius: var(--radius-ctrl);
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
     color: var(--text);
-    border: 1px solid #2c5282;
-    border-radius: 8px;
-    padding: 8px 13px;
-    font-size: 0.82rem;
-    font-weight: 600;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
     cursor: pointer;
-    transition: all 0.14s ease;
+    white-space: nowrap;
+    transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
   }
-  button.btn:hover { filter: brightness(1.15); border-color: var(--accent); }
-  button.btn-primary { background: var(--accent-strong); border-color: var(--accent); color: #fff; }
-  button.btn-success { background: #15803d; border-color: #22c55e; color: #fff; }
-  button.btn-warn { background: #b45309; border-color: #f59e0b; color: #fff; }
-  button.btn-danger { background: #b91c1c; border-color: #ef4444; color: #fff; }
-  button.btn-sm { padding: 5px 9px; font-size: 0.75rem; }
-  .toast {
-    margin-top: 10px;
-    padding: 10px 13px;
-    border-radius: 9px;
-    font-size: 0.83rem;
-    display: none;
-    border: 1px solid transparent;
-    word-break: break-word;
+
+  .btn:hover { background: var(--surface-alt); }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #FFFFFF;
   }
-  .toast.show { display: block; }
-  .toast.ok { background: rgba(34, 197, 94, 0.13); border-color: rgba(34, 197, 94, 0.45); color: #bbf7d0; }
-  .toast.warn { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.45); color: #fde68a; }
-  .toast.err { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.45); color: #fecaca; }
-  .table-wrap { overflow-x: auto; }
+  .btn-primary:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+
+  .btn-ghost {
+    border-color: transparent;
+    background: transparent;
+    color: var(--text-2);
+  }
+  .btn-ghost:hover {
+    background: var(--surface-alt);
+    color: var(--text);
+  }
+
+  .btn-ok {
+    background: var(--ok-bg);
+    border-color: var(--ok-border);
+    color: var(--ok-text);
+  }
+  .btn-ok:hover { background: #D1FADF; }
+
+  .btn-warn {
+    background: var(--warn-bg);
+    border-color: var(--warn-border);
+    color: var(--warn-text);
+  }
+  .btn-warn:hover { background: #FEF0C7; }
+
+  .btn-danger {
+    background: var(--err-bg);
+    border-color: var(--err-border);
+    color: var(--err-text);
+  }
+  .btn-danger:hover { background: #FEE4E2; }
+
+  .btn-sm {
+    height: 28px;
+    padding: 0 9px;
+    font-size: 12px;
+    border-radius: 6px;
+  }
+
+  .btn svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+  }
+
+  /* Tables */
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+
   table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.82rem;
+    font-size: 13px;
   }
-  th, td {
+
+  thead th {
     text-align: left;
-    padding: 9px 10px;
-    border-bottom: 1px solid rgba(31, 58, 95, 0.75);
-    vertical-align: middle;
-  }
-  th {
+    padding: 10px 14px;
+    font-size: 11.5px;
+    font-weight: 600;
     color: var(--muted);
-    font-size: 0.73rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    background: rgba(7, 17, 31, 0.55);
+    background: var(--surface-alt);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
   }
-  tr:hover td { background: rgba(56, 189, 248, 0.05); }
-  .mono { font-family: var(--mono); font-size: 0.78rem; }
-  pre.json-box {
-    margin: 0;
-    background: #060e1a;
+
+  tbody td {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+    color: var(--text);
+  }
+
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: #FAFBFC; }
+
+  .cell-sub {
+    display: block;
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .empty-state {
+    padding: 24px 16px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  /* Inline Notice / Summary Box */
+  .info-box {
+    padding: 12px 14px;
+    border-radius: 8px;
+    background: var(--surface-alt);
     border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 12px;
+    font-size: 12.5px;
+    color: var(--text-2);
+    line-height: 1.55;
+  }
+
+  .info-box.accent {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: #1E3A8A;
+  }
+
+  .rule-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .rule-item {
+    display: flex;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    font-size: 12.5px;
+    color: var(--text-2);
+  }
+
+  .rule-item strong { color: var(--text); }
+
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    font-size: 13px;
+    color: var(--text-2);
+    margin-bottom: 14px;
+    padding: 10px 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+
+  /* Sync Item */
+  .sync-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    font-size: 12.5px;
+    margin-bottom: 8px;
+  }
+
+  .sync-item:last-child { margin-bottom: 0; }
+
+  /* Inline JSON Preview */
+  pre.json-pre {
+    margin: 0;
+    padding: 12px 14px;
+    border-radius: 8px;
+    background: #F8FAFC;
+    border: 1px solid var(--border);
+    color: #1E293B;
     font-family: var(--mono);
-    font-size: 0.76rem;
-    color: #bae6fd;
+    font-size: 11.5px;
+    line-height: 1.5;
     overflow-x: auto;
-    max-height: 360px;
+    max-height: 280px;
     overflow-y: auto;
     white-space: pre-wrap;
     word-break: break-word;
   }
-  .log-item {
-    border: 1px solid var(--border);
-    background: var(--card-alt);
-    border-radius: 10px;
-    padding: 10px 12px;
-    margin-bottom: 10px;
+
+  /* Slide-over Drawer */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(16, 24, 40, 0.28);
+    z-index: 60;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
   }
-  .log-head {
+
+  .drawer-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(500px, 100vw);
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    box-shadow: var(--shadow-drawer);
+    z-index: 70;
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin-bottom: 6px;
-    font-size: 0.8rem;
+    flex-direction: column;
+    transform: translateX(100%);
+    transition: transform 0.22s ease;
   }
-  .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-  .empty-note { color: var(--muted); font-size: 0.82rem; font-style: italic; padding: 8px 0; }
-  footer {
-    text-align: center;
+
+  .drawer.open {
+    transform: translateX(0);
+  }
+
+  .drawer-head {
+    height: var(--topbar-h);
+    padding: 0 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .drawer-title {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .drawer-body {
+    padding: 16px 20px;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .log-entry {
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+
+  .log-entry-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--surface-alt);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+
+  .log-entry pre.json-pre {
+    border: none;
+    border-radius: 0;
+    max-height: 200px;
+  }
+
+  /* Toast (Top Right) */
+  .toast-stack {
+    position: fixed;
+    top: 68px;
+    right: 20px;
+    z-index: 80;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: min(390px, calc(100vw - 40px));
+    pointer-events: none;
+  }
+
+  .toast-item {
+    pointer-events: auto;
+    padding: 12px 14px;
+    border-radius: 9px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-md);
+    font-size: 13px;
+    color: var(--text);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    animation: slideIn 0.18s ease;
+  }
+
+  .toast-item.ok { border-left: 3px solid #12B76A; }
+  .toast-item.warn { border-left: 3px solid #F79009; }
+  .toast-item.err { border-left: 3px solid #F04438; }
+
+  .toast-code {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+  .toast-item.ok .toast-code { color: var(--ok-text); }
+  .toast-item.warn .toast-code { color: var(--warn-text); }
+  .toast-item.err .toast-code { color: var(--err-text); }
+
+  .toast-close {
+    background: none;
+    border: none;
     color: var(--muted);
-    font-size: 0.78rem;
-    margin: 22px 0 6px 0;
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+    padding: 0 2px;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Footer */
+  .page-footer {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Mobile Sidebar Overlay */
+  .sidebar-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(16, 24, 40, 0.3);
+    z-index: 35;
+  }
+
+  @media (max-width: 1080px) {
+    .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-2, .grid-asym { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 900px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-overlay.open { display: block; }
+    .main-wrap { margin-left: 0; }
+    .mobile-menu-btn { display: inline-flex; }
+    .topbar { padding: 0 16px; }
+    .workspace { padding: 18px 16px 32px; }
+    .form-grid { grid-template-columns: 1fr; }
+    .topbar-right .btn-label-hide { display: none; }
+  }
+
+  @media (max-width: 520px) {
+    .kpi-strip { grid-template-columns: 1fr; }
   }
 </style>
 </head>
 <body>
-<div class="shell">
-  <header>
-    <div class="brand">
-      <h1>
-        <span>STEAM ERP Core</span>
-        <span class="badge badge-info">Odoo 17 · steam_erp_core</span>
-        <span class="badge badge-up" id="health-badge">● Checking…</span>
-      </h1>
-      <div class="subtitle">Zero-Dependency Interactive Standalone Demo — Enforcing BR-01, BR-02, BR-03, FR-AMS-01 &amp; 3-Way AP Bridge</div>
-    </div>
-    <div class="header-actions">
-      <button class="btn" onclick="checkHealth()">Ping /health</button>
-      <button class="btn btn-danger" onclick="resetDemo()">Reset Demo State</button>
-    </div>
-  </header>
+<div class="app-shell">
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar(false)"></div>
 
-  <section class="kpi-strip">
-    <div class="kpi">
-      <div class="label">CLS-HN01-T7CN Seats</div>
-      <div class="value" id="kpi-seats">—</div>
-      <div class="hint">Decrements on BR-01 confirm</div>
-    </div>
-    <div class="kpi">
-      <div class="label">Enrollment Orders</div>
-      <div class="value" id="kpi-orders">0</div>
-      <div class="hint" id="kpi-pending">0 pending approval</div>
-    </div>
-    <div class="kpi">
-      <div class="label">AMS QR Assets</div>
-      <div class="value" id="kpi-assets">0</div>
-      <div class="hint" id="kpi-assets-sub">0 available · 0 reserved · 0 assigned</div>
-    </div>
-    <div class="kpi">
-      <div class="label">E-Invoices / HR Sync</div>
-      <div class="value" id="kpi-sync">0 / 0</div>
-      <div class="hint">PAID_FULL invoices · LMS_AUTO_SYNC</div>
-    </div>
-    <div class="kpi">
-      <div class="label">Asset Alerts</div>
-      <div class="value" id="kpi-alerts">0</div>
-      <div class="hint">BR-02 shortage notifications</div>
-    </div>
-  </section>
-
-  <nav class="tabs">
-    <button class="tab-btn active" data-tab="oms" onclick="switchTab('oms')">1. OMS &amp; BR-01 Credit Gate</button>
-    <button class="tab-btn" data-tab="lms" onclick="switchTab('lms')">2. LMS &amp; BR-03 Attendance / Offboarding</button>
-    <button class="tab-btn" data-tab="ams" onclick="switchTab('ams')">3. AMS QR (FR-AMS-01) &amp; BR-02 Kit Lock</button>
-    <button class="tab-btn" data-tab="rbac" onclick="switchTab('rbac')">4. RBAC 5 Roles &amp; Live JSON Inspector</button>
-  </nav>
-
-  <!-- TAB 1: OMS & BR-01 -->
-  <section id="tab-oms" class="tab-panel active">
-    <div class="grid-2">
-      <div class="card">
-        <h2>
-          <span>Student Enrollment &amp; BR-01 Credit Gate</span>
-          <span class="badge badge-info">POST /api/v1/erp/oms/enrollments</span>
-        </h2>
-        <p class="desc">Credit limit threshold: <strong>5,000,000 VND</strong>. Exact 5M confirms immediately (HTTP 201 + BR-02 kit lock). 5,000,001 VND queues <code>PENDING_APPROVAL</code> (HTTP 202).</p>
-        <div class="pill-row">
-          <button class="btn btn-sm btn-success" onclick="applyPreset('paid')">Preset: &le; 5M (Paid Full)</button>
-          <button class="btn btn-sm btn-primary" onclick="applyPreset('exact')">Preset: 5,000,000 VND (Exact)</button>
-          <button class="btn btn-sm btn-warn" onclick="applyPreset('over')">Preset: 5,000,001 VND (+1 Over)</button>
-          <button class="btn btn-sm" onclick="applyPreset('shortage')">Preset: HN02 Shortage (BR-02)</button>
-        </div>
-        <div class="form-row">
-          <label class="field">Student Full Name
-            <input id="enr-name" value="Nguyễn Minh An">
-          </label>
-          <label class="field">Phone
-            <input id="enr-phone" value="0912345678">
-          </label>
-        </div>
-        <div class="form-row">
-          <label class="field">Classroom
-            <select id="enr-class">
-              <option value="CLS-HN01-T7CN">CLS-HN01-T7CN (HN01 - Robotics Kits)</option>
-              <option value="CLS-HN02-EMPTY">CLS-HN02-EMPTY (HN02 - No Kits / Alert)</option>
-            </select>
-          </label>
-          <label class="field">Idempotency Key
-            <input id="enr-idemp" value="IDEMP-DEMO-001">
-          </label>
-        </div>
-        <div class="form-row">
-          <label class="field">Tuition Fee (VND)
-            <input id="enr-fee" type="number" value="8500000">
-          </label>
-          <label class="field">Paid Amount (VND)
-            <input id="enr-paid" type="number" value="3500000">
-          </label>
-        </div>
-        <div class="btn-row">
-          <button class="btn btn-primary" onclick="submitEnrollment(false)">Submit Enrollment</button>
-          <button class="btn" onclick="submitEnrollment(true)">Replay Same Idempotency Key (HTTP 200)</button>
-          <button class="btn btn-sm" onclick="newIdempKey()">New Key</button>
-        </div>
-        <div id="oms-toast" class="toast"></div>
-      </div>
-
-      <div class="card">
-        <h2>
-          <span>Latest API Envelope Response</span>
-          <span class="badge badge-muted" id="oms-status-pill">Idle</span>
-        </h2>
-        <p class="desc">Real-time <code>snake_case</code> JSON Envelope returned by the standalone server.</p>
-        <pre class="json-box" id="oms-json">{ "hint": "Click a preset and Submit Enrollment to inspect the JSON Envelope." }</pre>
+  <!-- Left Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect width="28" height="28" rx="7" fill="#1D4ED8"/>
+        <rect x="6.5" y="6.5" width="6.5" height="6.5" rx="1.5" fill="#FFFFFF"/>
+        <rect x="15" y="6.5" width="6.5" height="6.5" rx="1.5" fill="#FFFFFF" fill-opacity="0.72"/>
+        <rect x="6.5" y="15" width="6.5" height="6.5" rx="1.5" fill="#FFFFFF" fill-opacity="0.72"/>
+        <rect x="15" y="15" width="6.5" height="6.5" rx="1.5" fill="#FFFFFF"/>
+      </svg>
+      <div>
+        <div class="brand-title">STEAM ERP</div>
+        <div class="brand-sub">Core ERP</div>
       </div>
     </div>
 
-    <div class="card">
-      <h2><span>Enrollment Orders (Inline Approval &amp; VietQR Payment Webhook)</span></h2>
-      <p class="desc">Approve or reject <code>PENDING_APPROVAL</code> orders via Telegram callback (idempotent on double-click), or settle remaining balance to trigger simulated E-Invoice issuance.</p>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Order</th>
-              <th>Student</th>
-              <th>Classroom</th>
-              <th>Total / Paid</th>
-              <th>Status</th>
-              <th>Reserved Kits</th>
-              <th>E-Invoice</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="orders-tbody"></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Nghiệp vụ lõi</div>
+      <nav class="nav-list" aria-label="Điều hướng phân hệ">
+        <button class="nav-item active" data-tab="oms" onclick="switchTab('oms')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          <span class="nav-meta">
+            <span>Tuyển sinh &amp; Công nợ</span>
+            <span class="nav-code">BR-01</span>
+          </span>
+        </button>
 
-  <!-- TAB 2: LMS & BR-03 -->
-  <section id="tab-lms" class="tab-panel">
-    <div class="grid-2">
-      <div class="card">
-        <h2>
-          <span>BR-03 Part 1: Session Completion &amp; Auto-Attendance</span>
-          <span class="badge badge-info">SES-20261212-01</span>
-        </h2>
-        <p class="desc">Requires <strong>instructor check-in</strong> AND <strong>&ge; 80% marked attendance</strong> before unlocking eLearning (<code>PRESENT</code> only) and syncing <code>hr.attendance</code> (<code>LMS_AUTO_SYNC</code>).</p>
-        <div id="session-summary" style="margin-bottom:12px;font-size:0.86rem;"></div>
-        <div class="btn-row">
-          <button class="btn btn-primary" onclick="instructorCheckin()">1. Instructor Check-In (/checkin)</button>
-          <button class="btn btn-danger" onclick="completeSession(79)">2a. Complete at 79% (Blocked)</button>
-          <button class="btn btn-success" onclick="completeSession(80)">2b. Complete at 80% (Pass)</button>
-        </div>
-        <div id="lms-toast" class="toast"></div>
+        <button class="nav-item" data-tab="lms" onclick="switchTab('lms')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="2"/>
+            <path d="M8 2v4M16 2v4M3 10h18"/>
+            <path d="m9 15 2 2 4-4"/>
+          </svg>
+          <span class="nav-meta">
+            <span>Lớp học &amp; Nhân sự</span>
+            <span class="nav-code">BR-03</span>
+          </span>
+        </button>
 
-        <h3 style="font-size:0.9rem;margin:16px 0 8px 0;">Session Attendance Roster</h3>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>Student</th><th>Status</th><th>eLearning Unlocked</th></tr>
-            </thead>
-            <tbody id="roster-tbody"></tbody>
-          </table>
-        </div>
-      </div>
+        <button class="nav-item" data-tab="ams" onclick="switchTab('ams')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"/>
+            <rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/>
+            <path d="M14 14h3v3h-3zM17 17h4v4M14 21h3"/>
+          </svg>
+          <span class="nav-meta">
+            <span>Tài sản QR &amp; Mua sắm</span>
+            <span class="nav-code">FR-AMS-01, BR-02</span>
+          </span>
+        </button>
 
-      <div class="card">
-        <h2>
-          <span>BR-03 Part 2: Employee Offboarding Asset Guard</span>
-          <span class="badge badge-warn">EMP-GV-012</span>
-        </h2>
-        <p class="desc">Blocks setting <code>employment_status = OFFBOARDED</code> while the employee holds any <code>ams.asset</code> in state not in (<code>AVAILABLE</code>, <code>RETIRED</code>).</p>
-        <div id="employee-summary" style="margin-bottom:12px;font-size:0.86rem;"></div>
-        <div class="btn-row">
-          <button class="btn btn-danger" onclick="attemptOffboard('EMP-GV-012')">Attempt Offboard (EMP-GV-012)</button>
-          <button class="btn btn-success" onclick="returnAllAssets('EMP-GV-012')">Return All Assets to AVAILABLE</button>
-        </div>
-        <div id="hrm-toast" class="toast"></div>
-
-        <h3 style="font-size:0.9rem;margin:16px 0 8px 0;">Assets Currently Held by EMP-GV-012</h3>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>Asset</th><th>State</th><th>QR Hash (Prefix)</th><th>Action</th></tr>
-            </thead>
-            <tbody id="custody-tbody"></tbody>
-          </table>
-        </div>
-
-        <h3 style="font-size:0.9rem;margin:16px 0 8px 0;">Auto-Synced HR Attendance (<code>LMS_AUTO_SYNC</code>)</h3>
-        <div id="hr-att-box" class="empty-note">No synced attendance records yet.</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- TAB 3: AMS & AP -->
-  <section id="tab-ams" class="tab-panel">
-    <div class="grid-2">
-      <div class="card">
-        <h2>
-          <span>FR-AMS-01: GRN Validation &amp; SHA-256 QR Generation</span>
-          <span class="badge badge-info">Idempotent per GRN</span>
-        </h2>
-        <p class="desc">Auto-creates 1 <code>ams.asset</code> per received unit with unique 64-char SHA-256 <code>qr_hash</code>. Clicking validate again triggers an idempotent skip (0 duplicates).</p>
-        <div class="btn-row">
-          <button class="btn btn-primary" onclick="validateGrn('PO-2026-0032', 'WH/IN/00046')">Validate GRN WH/IN/00046 (8 Kits · PO-0032)</button>
-          <button class="btn" onclick="validateGrn('PO-2026-0031', 'WH/IN/00045')">Validate GRN WH/IN/00045 (10 Kits · PO-0031)</button>
-        </div>
-        <div class="btn-row">
-          <button class="btn btn-warn" onclick="runDepreciation(1)">Run Monthly Depreciation (1 mo)</button>
-          <button class="btn btn-warn" onclick="runDepreciation(24)">Fast-Forward 24 mo (Test Cap BUG-012)</button>
-        </div>
-        <div id="ams-toast" class="toast"></div>
-      </div>
-
-      <div class="card">
-        <h2>
-          <span>3-Way AP Procurement Bridge (Seed POs)</span>
-          <span class="badge badge-purple">PO-2026-0031 &amp; PO-2026-0032</span>
-        </h2>
-        <p class="desc">Inspect PO/GRN feeds exposed to the AP Engine, including partial delivery <code>PO-2026-0032</code> (8/10 received).</p>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>PO Number</th><th>Ordered / GRN</th><th>AP Status</th><th>Actions</th></tr>
-            </thead>
-            <tbody id="po-tbody"></tbody>
-          </table>
-        </div>
-        <div id="ap-toast" class="toast"></div>
-      </div>
+        <button class="nav-item" data-tab="rbac" onclick="switchTab('rbac')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+          <span class="nav-meta">
+            <span>Phân quyền RBAC</span>
+            <span class="nav-code">5 nhóm quyền</span>
+          </span>
+        </button>
+      </nav>
     </div>
 
-    <div class="card">
-      <h2><span>AMS Asset Inventory &amp; Depreciation Ledger</span><span class="badge badge-muted" id="asset-count-badge">0 items</span></h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Asset Code</th>
-              <th>Category</th>
-              <th>Branch</th>
-              <th>State</th>
-              <th>Class / Custodian</th>
-              <th>Usage Hrs</th>
-              <th>Accum. Depr. / Purchase</th>
-              <th>SHA-256 QR Hash</th>
-            </tr>
-          </thead>
-          <tbody id="assets-tbody"></tbody>
-        </table>
+    <div class="sidebar-footer">
+      <div class="sidebar-label" style="padding:0 8px;margin-bottom:6px;">Chuyển phân hệ</div>
+      <div class="nav-list">
+        <a class="switcher-link current" href="http://localhost:8069">
+          <span>Core ERP</span>
+          <span class="switcher-port">:8069</span>
+        </a>
+        <a class="switcher-link" href="http://localhost:3000">
+          <span>Omnichannel Hub</span>
+          <span class="switcher-port">:3000</span>
+        </a>
+        <a class="switcher-link" href="http://localhost:5080">
+          <span>Finance &amp; AP</span>
+          <span class="switcher-port">:5080</span>
+        </a>
+      </div>
+      <div class="persist-badge" id="persist-badge" title="Trạng thái lưu trữ JSON cục bộ">
+        <span class="persist-dot off" id="persist-dot"></span>
+        <span class="persist-text" id="persist-label">Đang kiểm tra lưu trữ...</span>
       </div>
     </div>
-  </section>
+  </aside>
 
-  <!-- TAB 4: RBAC & INSPECTOR -->
-  <section id="tab-rbac" class="tab-panel">
-    <div class="card">
-      <h2><span>5-Group Least-Privilege RBAC Matrix</span><span class="badge badge-up">base.group_user = Read-Only (1,0,0,0)</span></h2>
-      <p class="desc">Aligned 1:1 with <code>addons/steam_erp_core/security/steam_erp_security.xml</code> and <code>ir.model.access.csv</code>.</p>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Group ID</th>
-              <th>Role</th>
-              <th>lms.classroom</th>
-              <th>lms.session</th>
-              <th>lms.session.attendance</th>
-              <th>ams.asset</th>
-              <th>Least-Privilege Rationale</th>
-            </tr>
-          </thead>
-          <tbody id="rbac-tbody"></tbody>
-        </table>
+  <!-- Main Content -->
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="mobile-menu-btn" onclick="toggleSidebar(true)" aria-label="Mở menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+            <path d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+        <div class="breadcrumb">
+          <span>STEAM ERP</span>
+          <span class="sep">/</span>
+          <span>Core ERP</span>
+          <span class="sep">/</span>
+          <span class="current" id="breadcrumb-current">Tuyển sinh &amp; Công nợ</span>
+        </div>
       </div>
-    </div>
 
-    <div class="card">
-      <h2>
-        <span>Live JSON Envelope Inspector</span>
-        <button class="btn btn-sm btn-danger" onclick="resetDemo()">Reset Demo State</button>
-      </h2>
-      <p class="desc">Displays the most recent REST API calls, HTTP status codes, request bodies, and <code>snake_case</code> Envelope responses.</p>
-      <div id="audit-log-box"></div>
-    </div>
-  </section>
+      <div class="topbar-right">
+        <button class="status-pill" id="health-pill" onclick="checkHealth()" title="Kiểm tra GET /api/v1/erp/health">
+          <span class="status-dot"></span>
+          <span id="health-label">Đang kiểm tra</span>
+        </button>
+        <button class="btn btn-sm" onclick="toggleDrawer(true)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 17 10 11 4 5"/>
+            <line x1="12" y1="19" x2="20" y2="19"/>
+          </svg>
+          <span>Nhật ký API</span>
+        </button>
+        <button class="btn btn-ghost btn-sm" onclick="resetDemo()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+          <span class="btn-label-hide">Khôi phục dữ liệu mẫu</span>
+        </button>
+      </div>
+    </header>
 
-  <footer>
-    STEAM ERP Core (<code>project-1-odoo-core</code>) · Pure Python 3 Stdlib Interactive Demo · No Docker or External Dependencies Required
-  </footer>
+    <main class="workspace">
+      <!-- KPI Strip (4 Crisp Flat Cards) -->
+      <section class="kpi-strip" aria-label="Chỉ số tổng quan">
+        <div class="kpi-card">
+          <div class="kpi-label">
+            <span>Sĩ số trống (CLS-HN01-T7CN)</span>
+            <span class="badge badge-accent">BR-01</span>
+          </div>
+          <div class="kpi-value tabular" id="kpi-seats">—</div>
+          <div class="kpi-hint">Tự động giảm khi xác nhận đơn</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">
+            <span>Đơn tuyển sinh</span>
+          </div>
+          <div class="kpi-value tabular" id="kpi-orders">0</div>
+          <div class="kpi-hint" id="kpi-pending">0 đơn chờ phê duyệt</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">
+            <span>Tài sản định danh QR</span>
+            <span class="badge badge-neu">BR-02</span>
+          </div>
+          <div class="kpi-value tabular" id="kpi-assets">0</div>
+          <div class="kpi-hint" id="kpi-assets-sub">0 sẵn sàng · 0 giữ chỗ · 0 cấp phát</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">
+            <span>Hóa đơn / Đồng bộ HR</span>
+          </div>
+          <div class="kpi-value tabular" id="kpi-sync">0 / 0</div>
+          <div class="kpi-hint" id="kpi-alerts-hint">0 cảnh báo thiếu thiết bị</div>
+        </div>
+      </section>
+
+      <!-- TAB 1: TUYỂN SINH & CÔNG NỢ (BR-01) -->
+      <section id="tab-oms" class="tab-panel active">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Tuyển sinh &amp; Kiểm soát công nợ (BR-01)</h1>
+            <p class="page-desc">Hạn mức nợ học phí mặc định <strong>5.000.000 VND</strong>. Đúng ngưỡng được xác nhận và giữ Kit ngay; vượt 1 VND sẽ chuyển chờ Quản lý duyệt.</p>
+          </div>
+        </div>
+
+        <div class="grid-asym">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Tạo đơn tuyển sinh mới</h2>
+                <p class="card-sub">Gọi trực tiếp <span class="mono">POST /api/v1/erp/oms/enrollments</span></p>
+              </div>
+              <button class="btn btn-sm" onclick="newIdempKey()">Tạo mã khóa mới</button>
+            </div>
+            <div class="card-body">
+              <div class="preset-row">
+                <button class="pill-btn" onclick="applyPreset('paid')">&le; 5M (Thanh toán đủ)</button>
+                <button class="pill-btn" onclick="applyPreset('exact')">Đúng biên 5M</button>
+                <button class="pill-btn" onclick="applyPreset('over')">&gt; 5M chờ duyệt</button>
+                <button class="pill-btn" onclick="applyPreset('shortage')">Thiếu Kit HN02 (BR-02)</button>
+              </div>
+
+              <div class="form-grid">
+                <label class="field">Họ tên học viên
+                  <input id="enr-name" value="Nguyễn Minh An">
+                </label>
+                <label class="field">Số điện thoại
+                  <input id="enr-phone" class="mono-input" value="0912345678">
+                </label>
+                <label class="field">Lớp học đăng ký
+                  <select id="enr-class">
+                    <option value="CLS-HN01-T7CN">CLS-HN01-T7CN (HN01 - Có Kit Robotics)</option>
+                    <option value="CLS-HN02-EMPTY">CLS-HN02-EMPTY (HN02 - Không có Kit)</option>
+                  </select>
+                </label>
+                <label class="field">Khóa chống trùng (Idempotency Key)
+                  <input id="enr-idemp" class="mono-input" value="IDEMP-DEMO-001">
+                </label>
+                <label class="field">Học phí (VND)
+                  <input id="enr-fee" type="number" class="tabular" value="8500000">
+                </label>
+                <label class="field">Số tiền đã đóng (VND)
+                  <input id="enr-paid" type="number" class="tabular" value="3500000">
+                </label>
+              </div>
+
+              <div class="btn-row">
+                <button class="btn btn-primary" onclick="submitEnrollment(false)">Tạo đơn tuyển sinh</button>
+                <button class="btn" onclick="submitEnrollment(true)">Gửi lại cùng Idempotency Key</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Quy tắc kiểm soát áp dụng</h2>
+                <p class="card-sub">Phản hồi theo chuẩn JSON Envelope <span class="mono">snake_case</span></p>
+              </div>
+              <span class="badge badge-neu" id="oms-status-pill">Sẵn sàng</span>
+            </div>
+            <div class="card-body">
+              <ul class="rule-list">
+                <li class="rule-item">
+                  <span class="badge badge-ok" style="align-self:flex-start;">201</span>
+                  <div><strong>Dưới hoặc đúng 5.000.000 VND:</strong> Xác nhận đơn, trừ 1 sĩ số lớp và khóa 1 bộ <span class="mono">KIT-RBT-*</span> theo <span class="mono">BR-02</span>.</div>
+                </li>
+                <li class="rule-item">
+                  <span class="badge badge-warn" style="align-self:flex-start;">202</span>
+                  <div><strong>Vượt 5.000.000 VND:</strong> Chưa trừ sĩ số, đưa vào hàng đợi <span class="mono">PENDING_APPROVAL</span> chờ Quản lý chi nhánh quyết định.</div>
+                </li>
+                <li class="rule-item">
+                  <span class="badge badge-neu" style="align-self:flex-start;">200</span>
+                  <div><strong>Chống trùng lặp:</strong> Gửi lại cùng <span class="mono">idempotency_key</span> trả về đơn cũ, không phát sinh giao dịch trùng.</div>
+                </li>
+              </ul>
+              <div style="margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <span style="font-size:12px;color:var(--muted);">Xem toàn bộ payload phản hồi mới nhất</span>
+                <button class="btn btn-sm" onclick="toggleDrawer(true)">Mở Nhật ký API</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Danh sách đơn tuyển sinh</h2>
+              <p class="card-sub">Thực hiện phê duyệt, từ chối hoặc ghi nhận thanh toán VietQR trực tiếp trên từng dòng</p>
+            </div>
+            <span class="badge badge-neu tabular" id="orders-count-badge">0 đơn</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mã đơn</th>
+                  <th>Học viên</th>
+                  <th>Lớp học</th>
+                  <th>Tổng / Đã thu</th>
+                  <th>Trạng thái</th>
+                  <th>Thiết bị giữ chỗ</th>
+                  <th>Hóa đơn điện tử</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="orders-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: LỚP HỌC & NHÂN SỰ (BR-03) -->
+      <section id="tab-lms" class="tab-panel">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Lớp học, Điểm danh &amp; Nhân sự (BR-03)</h1>
+            <p class="page-desc">Kiểm soát điều kiện hoàn thành buổi học (&ge; 80% điểm danh sau check-in) và chặn nghỉ việc khi giảng viên chưa hoàn trả tài sản QR.</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Hoàn thành buổi học &amp; Đồng bộ chấm công</h2>
+                <p class="card-sub">Phiên học <span class="mono">SES-20261212-01</span> · Lớp <span class="mono">CLS-HN01-T7CN</span></p>
+              </div>
+              <span class="badge badge-accent">BR-03</span>
+            </div>
+            <div class="card-body">
+              <div class="meta-row" id="session-summary">Đang tải thông tin buổi học...</div>
+              <div class="btn-row" style="margin-bottom:16px;">
+                <button class="btn btn-primary" onclick="instructorCheckin()">1. Giảng viên Check-in</button>
+                <button class="btn btn-danger" onclick="completeSession(79)">Đóng buổi 79% (Bị chặn)</button>
+                <button class="btn btn-ok" onclick="completeSession(80)">Đóng buổi 80% (Đạt)</button>
+              </div>
+
+              <div class="table-wrap" style="border:1px solid var(--border);border-radius:8px;overflow:hidden;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Học viên</th>
+                      <th>Điểm danh</th>
+                      <th>Tài liệu eLearning</th>
+                    </tr>
+                  </thead>
+                  <tbody id="roster-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Nhân sự &amp; Kiểm soát thu hồi tài sản</h2>
+                <p class="card-sub">Chặn <span class="mono">OFFBOARDED</span> khi còn thiết bị chưa trả (<span class="mono">ERR_UNRETURNED_ASSETS</span>)</p>
+              </div>
+              <span class="badge badge-warn">Kiểm soát bàn giao</span>
+            </div>
+            <div class="card-body">
+              <div class="table-wrap" style="border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:14px;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Nhân sự</th>
+                      <th>Vai trò</th>
+                      <th>Trạng thái</th>
+                      <th>Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody id="employees-tbody"></tbody>
+                </table>
+              </div>
+
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+                <strong style="font-size:13px;">Tài sản đang giữ bởi <span class="mono">EMP-GV-012</span></strong>
+                <button class="btn btn-ok btn-sm" onclick="returnAllAssets('EMP-GV-012')">Thu hồi tài sản</button>
+              </div>
+              <div class="table-wrap" style="border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:16px;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Mã tài sản</th>
+                      <th>Trạng thái</th>
+                      <th>Mã QR (SHA-256)</th>
+                      <th>Thu hồi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="custody-tbody"></tbody>
+                </table>
+              </div>
+
+              <div style="font-size:13px;font-weight:600;margin-bottom:8px;">Bản ghi chấm công tự động (<span class="mono">LMS_AUTO_SYNC</span>)</div>
+              <div id="hr-att-box" class="info-box">Chưa có bản ghi chấm công đồng bộ từ LMS.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: TÀI SẢN QR & MUA SẮM (FR-AMS-01, BR-02) -->
+      <section id="tab-ams" class="tab-panel">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Tài sản QR &amp; Mua sắm (FR-AMS-01, BR-02)</h1>
+            <p class="page-desc">Sinh mã QR <span class="mono">SHA-256</span> 64 ký tự khi xác nhận phiếu nhập kho GRN, tính khấu hao đường thẳng có chặn trần và đối chiếu dữ liệu PO/GRN cho AP Engine.</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Xác nhận GRN &amp; Khấu hao định kỳ</h2>
+                <p class="card-sub">Thao tác lũy đẳng (idempotent): chạy lại không sinh trùng tài sản</p>
+              </div>
+              <span class="badge badge-accent">FR-AMS-01</span>
+            </div>
+            <div class="card-body">
+              <div style="font-size:12.5px;font-weight:600;color:var(--text-2);margin-bottom:8px;">Sinh mã QR SHA-256 từ phiếu nhập kho (GRN)</div>
+              <div class="btn-row" style="margin-bottom:16px;">
+                <button class="btn btn-primary" onclick="validateGrn('PO-2026-0032', 'WH/IN/00046')">Xác nhận WH/IN/00046 (8 Kit)</button>
+                <button class="btn" onclick="validateGrn('PO-2026-0031', 'WH/IN/00045')">Xác nhận WH/IN/00045 (10 Kit)</button>
+              </div>
+
+              <div style="font-size:12.5px;font-weight:600;color:var(--text-2);margin-bottom:8px;">Chạy khấu hao tài sản cố định</div>
+              <div class="btn-row">
+                <button class="btn btn-warn" onclick="runDepreciation(1)">Chạy khấu hao 1 tháng</button>
+                <button class="btn" onclick="runDepreciation(24)">Chạy 24 tháng (Kiểm tra trần)</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Cầu nối mua sắm PO / GRN (3-Way AP)</h2>
+                <p class="card-sub">Dữ liệu cung cấp cho phân hệ đối soát 3 chiều (<span class="mono">PO-2026-0031</span> &amp; <span class="mono">PO-2026-0032</span>)</p>
+              </div>
+              <span class="badge badge-neu">PO / GRN</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Số PO / GRN</th>
+                    <th>Thực nhận / Đặt</th>
+                    <th>Trạng thái AP</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="po-tbody"></tbody>
+              </table>
+            </div>
+            <div id="po-summary-panel" style="display:none;padding:12px 16px;border-top:1px solid var(--border);background:var(--bg);">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                <strong style="font-size:12.5px;" id="po-summary-title">Chi tiết PO / GRN</strong>
+                <button class="btn btn-ghost btn-sm" onclick="document.getElementById('po-summary-panel').style.display='none'">Đóng</button>
+              </div>
+              <pre class="json-pre" id="po-summary-pre" style="max-height:170px;"></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Danh mục tài sản &amp; Sổ khấu hao</h2>
+              <p class="card-sub">Mỗi thiết bị sở hữu mã QR băm SHA-256 duy nhất và theo dõi giờ sử dụng bảo trì</p>
+            </div>
+            <span class="badge badge-neu tabular" id="asset-count-badge">0 tài sản</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mã tài sản</th>
+                  <th>Phân loại</th>
+                  <th>Chi nhánh</th>
+                  <th>Trạng thái</th>
+                  <th>Lớp / Người giữ</th>
+                  <th>Giờ dùng</th>
+                  <th>Khấu hao / Nguyên giá</th>
+                  <th>Mã QR (SHA-256)</th>
+                </tr>
+              </thead>
+              <tbody id="assets-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: PHÂN QUYỀN RBAC -->
+      <section id="tab-rbac" class="tab-panel">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Phân quyền RBAC (5 nhóm quyền)</h1>
+            <p class="page-desc">Ma trận quyền tối thiểu (Least-Privilege) đồng bộ 1:1 với cấu hình bảo mật Odoo Core.</p>
+          </div>
+          <span class="badge badge-ok">Mặc định: Chỉ đọc (1,0,0,0)</span>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Ma trận phân quyền theo vai trò</h2>
+              <p class="card-sub">Chiếu theo <span class="mono">addons/steam_erp_core/security/steam_erp_security.xml</span> và <span class="mono">ir.model.access.csv</span></p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nhóm quyền (Group ID)</th>
+                  <th>Vai trò nghiệp vụ</th>
+                  <th>lms.classroom</th>
+                  <th>lms.session</th>
+                  <th>lms.session.attendance</th>
+                  <th>ams.asset</th>
+                  <th>Nguyên tắc phân quyền</th>
+                </tr>
+              </thead>
+              <tbody id="rbac-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="info-box accent">
+          <strong>Lưu ý bảo mật:</strong> Mọi người dùng nội bộ (<span class="mono">base.group_user</span>) chỉ được cấp quyền đọc (<span class="mono">R</span>). Chỉ duy nhất nhóm <span class="mono">Branch Manager</span> (<span class="mono">group_steam_erp_manager</span>) có quyền xóa (<span class="mono">D</span>) và kế thừa toàn bộ 4 vai trò nghiệp vụ (<span class="mono">Admission</span>, <span class="mono">Instructor</span>, <span class="mono">Warehouse</span>, <span class="mono">Accountant</span>). Các endpoint nội bộ <span class="mono">/api/v1/erp/*</span> hỗ trợ xác thực qua header <span class="mono">X-Internal-Api-Key</span> khi cấu hình biến môi trường.
+        </div>
+      </section>
+
+      <footer class="page-footer">
+        <span>STEAM ERP Core (<span class="mono">project-1-odoo-core</span>) · Lưu trữ JSON nguyên tử cục bộ</span>
+        <span id="footer-saved">Chưa có bản lưu</span>
+      </footer>
+    </main>
+  </div>
 </div>
+
+<!-- Slide-over API Log Drawer -->
+<div class="drawer-backdrop" id="drawer-backdrop" onclick="toggleDrawer(false)"></div>
+<aside class="drawer" id="api-drawer" aria-label="Nhật ký API">
+  <div class="drawer-head">
+    <h2 class="drawer-title">Nhật ký API (JSON Envelope)</h2>
+    <button class="btn btn-ghost btn-sm" onclick="toggleDrawer(false)">Đóng</button>
+  </div>
+  <div class="drawer-body">
+    <div style="margin-bottom:14px;">
+      <div style="font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px;">Phản hồi gần nhất</div>
+      <pre class="json-pre" id="drawer-latest-json">{ "hint": "Thực hiện thao tác bất kỳ để xem JSON Envelope." }</pre>
+    </div>
+    <div style="font-size:12px;font-weight:600;color:var(--muted);margin-bottom:8px;">Lịch sử gọi API gần đây</div>
+    <div id="audit-log-box"></div>
+  </div>
+</aside>
+
+<!-- Toast Container -->
+<div class="toast-stack" id="toast-stack" aria-live="polite"></div>
 
 <script>
   let appState = null;
 
-  const fmtVnd = (n) => Number(n || 0).toLocaleString('en-US') + ' VND';
+  const TAB_TITLES = {
+    oms: 'Tuyển sinh & Công nợ',
+    lms: 'Lớp học & Nhân sự',
+    ams: 'Tài sản QR & Mua sắm',
+    rbac: 'Phân quyền RBAC',
+  };
+
+  const ROLE_LABELS = {
+    'Internal User (Baseline)': 'Người dùng nội bộ (Cơ bản)',
+    'Admission Staff': 'Nhân viên Tuyển sinh (Admission)',
+    'Instructor': 'Giảng viên (Instructor)',
+    'Warehouse & Asset Staff': 'Kho & Tài sản (Warehouse)',
+    'Chief Accountant': 'Kế toán trưởng (Accountant)',
+    'Branch Manager (Implies all 4)': 'Quản lý chi nhánh (Branch Manager)',
+  };
+
+  const STATE_META = {
+    AVAILABLE: { label: 'Sẵn sàng', cls: 'badge-ok' },
+    CONFIRMED: { label: 'Đã xác nhận', cls: 'badge-ok' },
+    PAID_FULL: { label: 'Đã thu đủ', cls: 'badge-ok' },
+    COMPLETED: { label: 'Hoàn thành', cls: 'badge-ok' },
+    READY_TO_PAY: { label: 'Sẵn sàng chi', cls: 'badge-ok' },
+    MATCHED: { label: 'Khớp 3 chiều', cls: 'badge-ok' },
+    ACTIVE: { label: 'Đang làm việc', cls: 'badge-ok' },
+    PRESENT: { label: 'Có mặt', cls: 'badge-ok' },
+    RESERVED: { label: 'Đã giữ chỗ', cls: 'badge-accent' },
+    IN_PROGRESS: { label: 'Đang diễn ra', cls: 'badge-accent' },
+    OPEN: { label: 'Đang mở', cls: 'badge-accent' },
+    ASSIGNED: { label: 'Đang cấp phát', cls: 'badge-accent' },
+    PENDING_APPROVAL: { label: 'Chờ duyệt', cls: 'badge-warn' },
+    DISCREPANCY: { label: 'Sai lệch', cls: 'badge-warn' },
+    UNMARKED: { label: 'Chưa điểm danh', cls: 'badge-warn' },
+    MAINTENANCE: { label: 'Bảo trì', cls: 'badge-warn' },
+    SCHEDULED: { label: 'Đã lên lịch', cls: 'badge-neu' },
+    NOT_MATCHED: { label: 'Chưa đối soát', cls: 'badge-neu' },
+    RETIRED: { label: 'Thanh lý', cls: 'badge-neu' },
+    ABSENT: { label: 'Vắng mặt', cls: 'badge-err' },
+    CANCELLED: { label: 'Đã hủy', cls: 'badge-err' },
+    OFFBOARDED: { label: 'Đã nghỉ việc', cls: 'badge-err' },
+  };
+
+  const CAT_LABELS = {
+    ROBOTICS_KIT: 'Bộ Kit Robotics',
+    LAPTOP: 'Laptop',
+    PROJECTOR: 'Máy chiếu',
+  };
+
+  const fmtVnd = (n) => Number(n || 0).toLocaleString('vi-VN') + ' VND';
 
   function esc(str) {
     return String(str ?? '')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   function stateBadge(st) {
-    const map = {
-      AVAILABLE: 'badge-up',
-      CONFIRMED: 'badge-up',
-      PAID_FULL: 'badge-up',
-      COMPLETED: 'badge-up',
-      READY_TO_PAY: 'badge-up',
-      MATCHED: 'badge-up',
-      ACTIVE: 'badge-up',
-      RESERVED: 'badge-info',
-      IN_PROGRESS: 'badge-info',
-      OPEN: 'badge-info',
-      PRESENT: 'badge-up',
-      ASSIGNED: 'badge-purple',
-      PENDING_APPROVAL: 'badge-warn',
-      DISCREPANCY: 'badge-warn',
-      SCHEDULED: 'badge-muted',
-      NOT_MATCHED: 'badge-muted',
-      ABSENT: 'badge-danger',
-      UNMARKED: 'badge-warn',
-      CANCELLED: 'badge-danger',
-      OFFBOARDED: 'badge-danger',
-      MAINTENANCE: 'badge-warn',
-      RETIRED: 'badge-muted',
-    };
-    const cls = map[st] || 'badge-muted';
-    return `<span class="badge ${cls}">${esc(st)}</span>`;
+    const meta = STATE_META[st] || { label: st, cls: 'badge-neu' };
+    return `<span class="badge ${meta.cls}" title="${esc(st)}">${esc(meta.label)}</span>`;
   }
 
-  function showToast(id, kind, text) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.className = `toast show ${kind}`;
-    el.textContent = text;
+  function toast(kind, code, text) {
+    const stack = document.getElementById('toast-stack');
+    const item = document.createElement('div');
+    item.className = `toast-item ${kind}`;
+    item.innerHTML = `
+      <div style="min-width:0;">
+        <div class="toast-code">${esc(code)}</div>
+        <div style="word-break:break-word;">${esc(text)}</div>
+      </div>
+      <button class="toast-close" aria-label="Đóng">&times;</button>
+    `;
+    const remove = () => { if (item.parentNode) item.parentNode.removeChild(item); };
+    item.addEventListener('click', remove);
+    stack.appendChild(item);
+    setTimeout(remove, 4000);
+  }
+
+  function toggleSidebar(open) {
+    document.getElementById('sidebar').classList.toggle('open', open);
+    document.getElementById('sidebar-overlay').classList.toggle('open', open);
+  }
+
+  function toggleDrawer(open) {
+    document.getElementById('api-drawer').classList.toggle('open', open);
+    document.getElementById('drawer-backdrop').classList.toggle('open', open);
   }
 
   function switchTab(name) {
-    document.querySelectorAll('.tab-btn').forEach(btn => {
+    document.querySelectorAll('.nav-item[data-tab]').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.tab === name);
     });
     document.querySelectorAll('.tab-panel').forEach(panel => {
       panel.classList.toggle('active', panel.id === 'tab-' + name);
     });
+    document.getElementById('breadcrumb-current').textContent = TAB_TITLES[name] || name;
+    toggleSidebar(false);
+  }
+
+  function setLatestJson(json) {
+    document.getElementById('drawer-latest-json').textContent = JSON.stringify(json, null, 2);
+  }
+
+  function formatShortTime(iso) {
+    if (!iso) return '';
+    try {
+      const d = new Date(iso);
+      return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    } catch {
+      return iso;
+    }
   }
 
   async function apiCall(method, url, body) {
@@ -625,21 +1658,22 @@
   }
 
   async function checkHealth() {
+    const pill = document.getElementById('health-pill');
+    const label = document.getElementById('health-label');
     try {
       const { status, json } = await apiCall('GET', '/api/v1/erp/health');
-      const badge = document.getElementById('health-badge');
       if (status === 200 && json.success) {
-        badge.className = 'badge badge-up';
-        badge.textContent = '● UP (200)';
+        pill.className = 'status-pill';
+        label.textContent = 'Hoạt động';
       } else {
-        badge.className = 'badge badge-danger';
-        badge.textContent = '● ERROR';
+        pill.className = 'status-pill err';
+        label.textContent = 'Lỗi hệ thống';
       }
-      document.getElementById('oms-json').textContent = JSON.stringify(json, null, 2);
+      setLatestJson(json);
       await loadState();
     } catch (e) {
-      document.getElementById('health-badge').className = 'badge badge-danger';
-      document.getElementById('health-badge').textContent = '● OFFLINE';
+      pill.className = 'status-pill err';
+      label.textContent = 'Mất kết nối';
     }
   }
 
@@ -649,26 +1683,53 @@
     renderAll();
   }
 
+  function renderPersistence() {
+    const p = appState.persistence || { enabled: false, file: null, last_saved_at: null };
+    const dot = document.getElementById('persist-dot');
+    const lbl = document.getElementById('persist-label');
+    const footerSaved = document.getElementById('footer-saved');
+    if (p.enabled) {
+      const fileName = (p.file || 'state.json').split(/[\\/]/).pop();
+      dot.className = 'persist-dot';
+      lbl.textContent = `Lưu tự động • ${fileName}`;
+      footerSaved.textContent = p.last_saved_at
+        ? `Lần lưu gần nhất: ${formatShortTime(p.last_saved_at)}`
+        : 'Đang dùng dữ liệu mẫu ban đầu';
+    } else {
+      dot.className = 'persist-dot off';
+      lbl.textContent = 'Chế độ bộ nhớ (tạm thời)';
+      footerSaved.textContent = 'Không bật lưu tệp JSON';
+    }
+  }
+
   function renderAll() {
     if (!appState) return;
+    renderPersistence();
+
     const cls = appState.classrooms.find(c => c.code === 'CLS-HN01-T7CN');
     document.getElementById('kpi-seats').textContent = cls ? `${cls.available_seats} / ${cls.max_capacity}` : '—';
 
     const orders = appState.orders || [];
     const pending = orders.filter(o => o.erp_enrollment_state === 'PENDING_APPROVAL').length;
     document.getElementById('kpi-orders').textContent = orders.length;
-    document.getElementById('kpi-pending').textContent = `${pending} pending approval`;
+    document.getElementById('kpi-pending').textContent = `${pending} đơn chờ phê duyệt`;
+    document.getElementById('orders-count-badge').textContent = `${orders.length} đơn`;
 
     const assets = appState.assets || [];
     const avail = assets.filter(a => a.state === 'AVAILABLE').length;
     const resv = assets.filter(a => a.state === 'RESERVED').length;
     const asgn = assets.filter(a => a.state === 'ASSIGNED').length;
     document.getElementById('kpi-assets').textContent = assets.length;
-    document.getElementById('kpi-assets-sub').textContent = `${avail} avail · ${resv} reserved · ${asgn} assigned`;
-    document.getElementById('asset-count-badge').textContent = `${assets.length} items`;
+    document.getElementById('kpi-assets-sub').textContent = `${avail} sẵn sàng · ${resv} giữ chỗ · ${asgn} cấp phát`;
+    document.getElementById('asset-count-badge').textContent = `${assets.length} tài sản`;
 
-    document.getElementById('kpi-sync').textContent = `${(appState.einvoices || []).length} / ${(appState.hr_attendances || []).length}`;
-    document.getElementById('kpi-alerts').textContent = (appState.alerts || []).length;
+    const invCount = (appState.einvoices || []).length;
+    const hrCount = (appState.hr_attendances || []).length;
+    const alertCount = (appState.alerts || []).length;
+    document.getElementById('kpi-sync').textContent = `${invCount} / ${hrCount}`;
+    document.getElementById('kpi-alerts-hint').textContent = alertCount > 0
+      ? `${alertCount} cảnh báo thiếu thiết bị (BR-02)`
+      : 'Không có cảnh báo thiếu thiết bị';
 
     renderOrders();
     renderLmsAndHrm();
@@ -679,7 +1740,7 @@
   function renderOrders() {
     const tbody = document.getElementById('orders-tbody');
     if (!appState.orders.length) {
-      tbody.innerHTML = '<tr><td colspan="8" class="empty-note">No enrollment orders yet. Use the presets above to test BR-01.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" class="empty-state">Chưa có đơn tuyển sinh nào. Chọn kịch bản mẫu phía trên để kiểm thử BR-01.</td></tr>';
       return;
     }
     tbody.innerHTML = appState.orders.map(o => {
@@ -688,23 +1749,23 @@
       const inv = o.einvoice_number ? `<span class="mono">${esc(o.einvoice_number)}</span>` : '—';
       const actions = [];
       if (o.erp_enrollment_state === 'PENDING_APPROVAL') {
-        actions.push(`<button class="btn btn-sm btn-success" onclick="approveOrder('${esc(o.order_name)}','${esc(o.approval_request_id || '')}','APPROVED')">Approve</button>`);
-        actions.push(`<button class="btn btn-sm btn-danger" onclick="approveOrder('${esc(o.order_name)}','${esc(o.approval_request_id || '')}','REJECTED')">Reject</button>`);
+        actions.push(`<button class="btn btn-sm btn-ok" onclick="approveOrder('${esc(o.order_name)}','${esc(o.approval_request_id || '')}','APPROVED')">Duyệt</button>`);
+        actions.push(`<button class="btn btn-sm btn-danger" onclick="approveOrder('${esc(o.order_name)}','${esc(o.approval_request_id || '')}','REJECTED')">Từ chối</button>`);
       } else if (o.erp_enrollment_state === 'CONFIRMED') {
-        actions.push(`<button class="btn btn-sm btn-primary" onclick="approveOrder('${esc(o.order_name)}','${esc(o.approval_request_id || '')}','APPROVED')">Double-Tap Approve</button>`);
+        actions.push(`<button class="btn btn-sm" onclick="approveOrder('${esc(o.order_name)}','${esc(o.approval_request_id || '')}','APPROVED')" title="Kiểm tra lũy đẳng khi nhấn duyệt lần 2">Duyệt lại</button>`);
       }
       if (rem > 0 && o.erp_enrollment_state !== 'CANCELLED') {
-        actions.push(`<button class="btn btn-sm btn-warn" onclick="payOrder('${esc(o.order_name)}', ${rem})">Pay ${fmtVnd(rem)}</button>`);
+        actions.push(`<button class="btn btn-sm btn-warn" onclick="payOrder('${esc(o.order_name)}', ${rem})">Thanh toán</button>`);
       }
       return `<tr>
-        <td class="mono">${esc(o.order_name)}<br><span style="color:var(--muted);font-size:0.71rem">${esc(o.idempotency_key)}</span></td>
-        <td>${esc(o.student_name)}<br><span class="mono" style="color:var(--muted)">${esc(o.student_code)}</span></td>
-        <td class="mono">${esc(o.classroom_code)}</td>
-        <td>${fmtVnd(o.amount_total)}<br><span style="color:var(--muted);font-size:0.74rem">Paid: ${fmtVnd(o.erp_amount_paid)}</span></td>
+        <td><span class="mono" style="font-weight:600;">${esc(o.order_name)}</span><span class="cell-sub mono">${esc(o.idempotency_key)}</span></td>
+        <td><strong>${esc(o.student_name)}</strong><span class="cell-sub mono">${esc(o.student_code)}</span></td>
+        <td><span class="mono">${esc(o.classroom_code)}</span></td>
+        <td class="tabular"><strong>${fmtVnd(o.amount_total)}</strong><span class="cell-sub">Đã thu: ${fmtVnd(o.erp_amount_paid)}</span></td>
         <td>${stateBadge(o.erp_enrollment_state)}</td>
-        <td class="mono">${esc(kits)}</td>
+        <td><span class="mono">${esc(kits)}</span></td>
         <td>${inv}</td>
-        <td><div class="btn-row" style="margin:0">${actions.join('') || '—'}</div></td>
+        <td><div class="btn-row" style="gap:6px;">${actions.join('') || '<span style="color:var(--muted);">—</span>'}</div></td>
       </tr>`;
     }).join('');
   }
@@ -712,71 +1773,86 @@
   function renderLmsAndHrm() {
     const ses = appState.sessions.find(s => s.session_code === 'SES-20261212-01');
     if (ses) {
-      document.getElementById('session-summary').innerHTML =
-        `State: ${stateBadge(ses.state)} &nbsp; Checked-In: <strong>${ses.instructor_checked_in ? 'YES' : 'NO'}</strong> &nbsp; Marked: <strong>${ses.marked_percent}%</strong> &nbsp; Classroom: <span class="mono">${esc(ses.classroom_code)}</span>`;
+      document.getElementById('session-summary').innerHTML = `
+        <span>Trạng thái: ${stateBadge(ses.state)}</span>
+        <span>Check-in GV: <strong>${ses.instructor_checked_in ? 'Đã check-in' : 'Chưa check-in'}</strong></span>
+        <span>Tỷ lệ điểm danh: <strong class="tabular">${ses.marked_percent}%</strong></span>
+      `;
       document.getElementById('roster-tbody').innerHTML = ses.roster.map(r => `
         <tr>
           <td>${esc(r.student_name)}</td>
           <td>${stateBadge(r.status)}</td>
-          <td>${r.content_unlocked ? '<span class="badge badge-up">UNLOCKED</span>' : '<span class="badge badge-muted">LOCKED</span>'}</td>
+          <td>${r.content_unlocked
+            ? '<span class="badge badge-ok">Đã mở khóa</span>'
+            : '<span class="badge badge-neu">Đang khóa</span>'}</td>
         </tr>`).join('');
     }
 
-    const emp = appState.employees.find(e => e.employee_code === 'EMP-GV-012');
-    if (emp) {
-      document.getElementById('employee-summary').innerHTML =
-        `Employee: <strong>${esc(emp.name)}</strong> (<span class="mono">${esc(emp.employee_code)}</span>) &nbsp; Telegram ID: <span class="mono">${esc(emp.telegram_user_id)}</span> &nbsp; Status: ${stateBadge(emp.employment_status)}`;
-    }
+    document.getElementById('employees-tbody').innerHTML = appState.employees.map(emp => `
+      <tr>
+        <td><strong>${esc(emp.name)}</strong><span class="cell-sub mono">${esc(emp.employee_code)}</span></td>
+        <td><span class="badge badge-neu">${esc(emp.job_role)}</span></td>
+        <td>${stateBadge(emp.employment_status)}</td>
+        <td><button class="btn btn-sm btn-danger" onclick="attemptOffboard('${esc(emp.employee_code)}')">Thử Offboard</button></td>
+      </tr>`).join('');
 
     const held = appState.assets.filter(a => a.custodian_employee_code === 'EMP-GV-012' && !['AVAILABLE', 'RETIRED'].includes(a.state));
     const ct = document.getElementById('custody-tbody');
     if (!held.length) {
-      ct.innerHTML = '<tr><td colspan="4" class="empty-note">Zero unreturned assets held — offboarding is clear!</td></tr>';
+      ct.innerHTML = '<tr><td colspan="4" class="empty-state">Không còn tài sản chưa hoàn trả — có thể thực hiện Offboard.</td></tr>';
     } else {
       ct.innerHTML = held.map(a => `
         <tr>
-          <td class="mono">${esc(a.asset_code)}</td>
+          <td><span class="mono" style="font-weight:600;">${esc(a.asset_code)}</span></td>
           <td>${stateBadge(a.state)}</td>
-          <td class="mono">${esc(a.qr_hash.slice(0, 14))}…</td>
-          <td><button class="btn btn-sm btn-success" onclick="returnSingleAsset('${esc(a.asset_code)}')">Return</button></td>
+          <td><span class="mono">${esc(a.qr_hash.slice(0, 14))}…</span></td>
+          <td><button class="btn btn-sm btn-ok" onclick="returnSingleAsset('${esc(a.asset_code)}')">Thu hồi</button></td>
         </tr>`).join('');
     }
 
     const attBox = document.getElementById('hr-att-box');
     if (!appState.hr_attendances.length) {
-      attBox.innerHTML = '<div class="empty-note">No synced attendance records yet.</div>';
+      attBox.className = 'info-box';
+      attBox.textContent = 'Chưa có bản ghi chấm công đồng bộ từ LMS.';
     } else {
-      attBox.innerHTML = appState.hr_attendances.map(a =>
-        `<div class="log-item"><span class="badge badge-up">${esc(a.source)}</span> &nbsp;<span class="mono">${esc(a.session_code)}</span> · ${esc(a.employee_code)} · ${a.duration_hours}h</div>`
-      ).join('');
+      attBox.className = '';
+      attBox.innerHTML = appState.hr_attendances.map(a => `
+        <div class="sync-item">
+          <div>
+            <span class="badge badge-ok" style="margin-right:6px;">${esc(a.source)}</span>
+            <span class="mono">${esc(a.session_code)}</span> · <span>${esc(a.employee_code)}</span>
+          </div>
+          <span class="tabular" style="font-weight:600;">${a.duration_hours} giờ</span>
+        </div>`).join('');
     }
   }
 
   function renderAssetsAndPos() {
     document.getElementById('assets-tbody').innerHTML = appState.assets.map(a => `
       <tr>
-        <td class="mono">${esc(a.asset_code)}</td>
-        <td><span class="badge badge-info">${esc(a.category)}</span></td>
-        <td class="mono">${esc(a.branch_code)}</td>
+        <td><span class="mono" style="font-weight:600;">${esc(a.asset_code)}</span></td>
+        <td><span class="badge badge-neu">${esc(CAT_LABELS[a.category] || a.category)}</span></td>
+        <td><span class="mono">${esc(a.branch_code)}</span></td>
         <td>${stateBadge(a.state)}</td>
-        <td class="mono">${esc(a.reserved_classroom_code || '—')} / ${esc(a.custodian_employee_code || '—')}</td>
-        <td>${a.usage_hours}h / ${a.maintenance_threshold_hours}h</td>
-        <td>${fmtVnd(a.accumulated_depreciation)}<br><span style="color:var(--muted);font-size:0.72rem">of ${fmtVnd(a.purchase_value)}</span></td>
-        <td class="mono">${esc(a.qr_hash.slice(0, 16))}…</td>
+        <td><span class="mono">${esc(a.reserved_classroom_code || '—')}</span><span class="cell-sub mono">${esc(a.custodian_employee_code || '—')}</span></td>
+        <td class="tabular">${a.usage_hours}h / ${a.maintenance_threshold_hours}h</td>
+        <td class="tabular"><strong>${fmtVnd(a.accumulated_depreciation)}</strong><span class="cell-sub">Nguyên giá: ${fmtVnd(a.purchase_value)}</span></td>
+        <td><span class="mono" title="${esc(a.qr_hash)}">${esc(a.qr_hash.slice(0, 16))}…</span></td>
       </tr>`).join('');
 
     document.getElementById('po-tbody').innerHTML = appState.purchase_orders.map(po => {
       const ord = po.po_lines[0]?.ordered_qty || 0;
       const rec = po.grn_documents[0]?.received_lines[0]?.received_qty || 0;
       const grn = po.grn_documents[0]?.grn_number || '';
-      const targetStatus = ord === rec ? 'READY_TO_PAY' : 'DISCREPANCY';
+      const isMatch = ord === rec;
+      const targetStatus = isMatch ? 'READY_TO_PAY' : 'DISCREPANCY';
       return `<tr>
-        <td class="mono">${esc(po.po_number)}<br><span style="color:var(--muted);font-size:0.72rem">${esc(grn)}</span></td>
-        <td>${rec} / ${ord}</td>
+        <td><span class="mono" style="font-weight:600;">${esc(po.po_number)}</span><span class="cell-sub mono">${esc(grn)}</span></td>
+        <td class="tabular"><strong>${rec} / ${ord}</strong><span class="cell-sub">${isMatch ? 'Đủ số lượng' : 'Thiếu hàng'}</span></td>
         <td>${stateBadge(po.ap_reconciliation_status)}</td>
-        <td><div class="btn-row" style="margin:0">
-          <button class="btn btn-sm" onclick="fetchPoSummary('${esc(po.po_number)}')">GET Summary</button>
-          <button class="btn btn-sm ${targetStatus === 'READY_TO_PAY' ? 'btn-success' : 'btn-warn'}" onclick="sendApCallback('${esc(po.po_number)}','${targetStatus}')">Mark ${targetStatus}</button>
+        <td><div class="btn-row" style="gap:6px;">
+          <button class="btn btn-sm" onclick="fetchPoSummary('${esc(po.po_number)}')">Xem PO/GRN</button>
+          <button class="btn btn-sm ${isMatch ? 'btn-ok' : 'btn-warn'}" onclick="sendApCallback('${esc(po.po_number)}','${targetStatus}')">${isMatch ? 'Đánh dấu khớp' : 'Báo sai lệch'}</button>
         </div></td>
       </tr>`;
     }).join('');
@@ -785,27 +1861,31 @@
   function renderRbacAndLogs() {
     document.getElementById('rbac-tbody').innerHTML = appState.rbac_matrix.map(r => `
       <tr>
-        <td class="mono">${esc(r.group_id)}</td>
-        <td><strong>${esc(r.role)}</strong></td>
-        <td class="mono">${esc(r.classroom)}</td>
-        <td class="mono">${esc(r.session)}</td>
-        <td class="mono">${esc(r.attendance)}</td>
-        <td class="mono">${esc(r.asset)}</td>
-        <td style="color:var(--muted)">${esc(r.rationale)}</td>
+        <td><span class="mono">${esc(r.group_id)}</span></td>
+        <td><strong>${esc(ROLE_LABELS[r.role] || r.role)}</strong></td>
+        <td><span class="mono">${esc(r.classroom)}</span></td>
+        <td><span class="mono">${esc(r.session)}</span></td>
+        <td><span class="mono">${esc(r.attendance)}</span></td>
+        <td><span class="mono">${esc(r.asset)}</span></td>
+        <td style="color:var(--text-2);font-size:12.5px;">${esc(r.rationale)}</td>
       </tr>`).join('');
 
     const box = document.getElementById('audit-log-box');
     if (!appState.audit_log.length) {
-      box.innerHTML = '<div class="empty-note">No API calls recorded yet.</div>';
+      box.innerHTML = '<div class="empty-state">Chưa có cuộc gọi API nào được ghi nhận.</div>';
       return;
     }
     box.innerHTML = appState.audit_log.map(item => `
-      <div class="log-item">
-        <div class="log-head">
-          <div><span class="badge ${item.status < 400 ? 'badge-up' : 'badge-danger'}">${item.status}</span> <strong>${esc(item.method)}</strong> <span class="mono">${esc(item.path)}</span></div>
-          <span style="color:var(--muted)" class="mono">${esc(item.timestamp)}</span>
+      <div class="log-entry">
+        <div class="log-entry-head">
+          <div style="display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;">
+            <span class="badge ${item.status < 400 ? 'badge-ok' : 'badge-err'} tabular">${item.status}</span>
+            <strong>${esc(item.method)}</strong>
+            <span class="mono" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(item.path)}</span>
+          </div>
+          <span class="mono" style="color:var(--muted);flex-shrink:0;">${esc(formatShortTime(item.timestamp))}</span>
         </div>
-        <pre class="json-box" style="max-height:190px">${esc(JSON.stringify({ request: item.request, response: item.response }, null, 2))}</pre>
+        <pre class="json-pre">${esc(JSON.stringify({ request: item.request, response: item.response }, null, 2))}</pre>
       </div>`).join('');
   }
 
@@ -856,12 +1936,15 @@
       paid_amount: Number(document.getElementById('enr-paid').value),
     };
     const { status, json } = await apiCall('POST', '/api/v1/erp/oms/enrollments', payload);
-    document.getElementById('oms-json').textContent = JSON.stringify(json, null, 2);
+    setLatestJson(json);
     const pill = document.getElementById('oms-status-pill');
-    pill.textContent = `HTTP ${status} · ${json.code}`;
-    pill.className = 'badge ' + (status === 202 ? 'badge-warn' : status < 400 ? 'badge-up' : 'badge-danger');
-    showToast('oms-toast', status === 202 ? 'warn' : status < 400 ? 'ok' : 'err',
-      `[${status}] ${json.code}: ${json.message}` + (isReplay ? ' (Replay checked)' : ''));
+    pill.textContent = `HTTP ${status}`;
+    pill.className = 'badge tabular ' + (status === 202 ? 'badge-warn' : status < 400 ? 'badge-ok' : 'badge-err');
+    toast(
+      status === 202 ? 'warn' : status < 400 ? 'ok' : 'err',
+      `HTTP ${status} · ${json.code}`,
+      json.message + (isReplay ? ' (Đã kiểm tra gửi lại)' : '')
+    );
     await loadState();
   }
 
@@ -872,10 +1955,10 @@
       reference_code: orderName,
       decision,
       approver_name: 'Trần Quốc Bảo',
-      note: 'Demo UI decision',
+      note: 'Xử lý trực tiếp trên Core ERP',
     });
-    document.getElementById('oms-json').textContent = JSON.stringify(json, null, 2);
-    showToast('oms-toast', status < 400 ? 'ok' : 'err', `[${status}] ${json.code}: ${json.message}`);
+    setLatestJson(json);
+    toast(status < 400 ? 'ok' : 'err', `HTTP ${status} · ${json.code}`, json.message);
     await loadState();
   }
 
@@ -887,8 +1970,8 @@
       gateway: 'VIETQR',
       transaction_ref: 'FT' + Date.now(),
     });
-    document.getElementById('oms-json').textContent = JSON.stringify(json, null, 2);
-    showToast('oms-toast', status < 400 ? 'ok' : 'err', `[${status}] ${json.code}: ${json.message}`);
+    setLatestJson(json);
+    toast(status < 400 ? 'ok' : 'err', `HTTP ${status} · ${json.code}`, json.message);
     await loadState();
   }
 
@@ -898,7 +1981,8 @@
       session_code: 'SES-20261212-01',
       classroom_code: 'CLS-HN01-T7CN',
     });
-    showToast('lms-toast', status < 400 ? 'ok' : 'err', `[${status}] ${json.code}: ${json.message}`);
+    setLatestJson(json);
+    toast(status < 400 ? 'ok' : 'err', `HTTP ${status} · ${json.code}`, json.message);
     await loadState();
   }
 
@@ -907,25 +1991,29 @@
       session_code: 'SES-20261212-01',
       marked_percent: pct,
     });
-    showToast('lms-toast', status < 400 ? 'ok' : 'err', `[${status}] ${json.code}: ${json.message}`);
+    setLatestJson(json);
+    toast(status < 400 ? 'ok' : 'err', `HTTP ${status} · ${json.code}`, json.message);
     await loadState();
   }
 
   async function attemptOffboard(empCode) {
     const { status, json } = await apiCall('POST', '/api/demo/hrm/offboard', { employee_code: empCode });
-    showToast('hrm-toast', status < 400 ? 'ok' : 'err', `[${status}] ${json.code}: ${json.message}`);
+    setLatestJson(json);
+    toast(status < 400 ? 'ok' : 'err', `HTTP ${status} · ${json.code}`, json.message);
     await loadState();
   }
 
   async function returnSingleAsset(assetCode) {
     const { status, json } = await apiCall('POST', '/api/demo/ams/return-asset', { asset_code: assetCode });
-    showToast('hrm-toast', status < 400 ? 'ok' : 'err', `[${status}] ${json.code}: ${json.message}`);
+    setLatestJson(json);
+    toast(status < 400 ? 'ok' : 'err', `HTTP ${status} · ${json.code}`, json.message);
     await loadState();
   }
 
   async function returnAllAssets(empCode) {
     const { status, json } = await apiCall('POST', '/api/demo/ams/return-asset', { employee_code: empCode });
-    showToast('hrm-toast', status < 400 ? 'ok' : 'err', `[${status}] ${json.code}: ${json.message}`);
+    setLatestJson(json);
+    toast(status < 400 ? 'ok' : 'err', `HTTP ${status} · ${json.code}`, json.message);
     await loadState();
   }
 
@@ -934,24 +2022,29 @@
       po_number: poNumber,
       grn_number: grnNumber,
     });
-    showToast('ams-toast', json.data?.idempotent_skip ? 'warn' : status < 400 ? 'ok' : 'err',
-      `[${status}] ${json.code}: ${json.message}`);
+    setLatestJson(json);
+    toast(json.data?.idempotent_skip ? 'warn' : status < 400 ? 'ok' : 'err',
+      `HTTP ${status} · ${json.code}`, json.message);
     await loadState();
   }
 
   async function runDepreciation(cycles) {
     const { status, json } = await apiCall('POST', '/api/demo/ams/depreciate', { cycles });
-    showToast('ams-toast', status < 400 ? 'ok' : 'err', `[${status}] ${json.code}: ${json.message}`);
+    setLatestJson(json);
+    toast(status < 400 ? 'ok' : 'err', `HTTP ${status} · ${json.code}`, json.message);
     await loadState();
   }
 
   async function fetchPoSummary(poNumber) {
     const { status, json } = await apiCall('GET', `/api/v1/erp/procurement/po-grn-summary/${encodeURIComponent(poNumber)}`);
-    document.getElementById('oms-json').textContent = JSON.stringify(json, null, 2);
+    setLatestJson(json);
+    const panel = document.getElementById('po-summary-panel');
+    panel.style.display = 'block';
+    document.getElementById('po-summary-title').textContent = `Tóm tắt ${poNumber}`;
+    document.getElementById('po-summary-pre').textContent = JSON.stringify(json.data, null, 2);
     const rec = json.data?.grn_documents?.[0]?.received_lines?.[0]?.received_qty;
     const ord = json.data?.po_lines?.[0]?.ordered_qty;
-    showToast('ap-toast', status < 400 ? 'ok' : 'err',
-      `[${status}] ${poNumber}: received ${rec} / ordered ${ord}. Check Inspector tab for full Envelope.`);
+    toast(status < 400 ? 'ok' : 'err', `HTTP ${status} · ${poNumber}`, `Thực nhận ${rec} / Đặt mua ${ord}.`);
     await loadState();
   }
 
@@ -965,17 +2058,16 @@
       audit_hash: 'demo_sha256_' + poNumber.toLowerCase().replace(/-/g, ''),
       discrepancies: apStatus === 'DISCREPANCY' ? [{ field: 'received_qty', ordered: 10, received: 8 }] : [],
     });
-    showToast('ap-toast', status < 400 ? 'ok' : 'err', `[${status}] ${json.code}: ${json.message}`);
+    setLatestJson(json);
+    toast(status < 400 ? 'ok' : 'err', `HTTP ${status} · ${json.code}`, json.message);
     await loadState();
   }
 
   async function resetDemo() {
-    const { json } = await apiCall('POST', '/api/demo/reset', {});
-    document.getElementById('oms-json').textContent = JSON.stringify(json, null, 2);
-    ['oms-toast', 'lms-toast', 'hrm-toast', 'ams-toast', 'ap-toast'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.className = 'toast';
-    });
+    const { status, json } = await apiCall('POST', '/api/demo/reset', {});
+    setLatestJson(json);
+    document.getElementById('po-summary-panel').style.display = 'none';
+    toast('ok', `HTTP ${status} · DEMO_RESET`, 'Đã khôi phục dữ liệu mẫu ban đầu.');
     await loadState();
   }
 

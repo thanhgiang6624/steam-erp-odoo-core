@@ -144,16 +144,135 @@ def error_envelope(code: str, message: str, errors: list | None = None) -> dict:
 class DemoErpState:
     """Thread-safe in-memory state mirroring steam_erp_core seeded records."""
 
-    def __init__(self, expected_api_key: str | None = None):
+    def __init__(
+        self,
+        expected_api_key: str | None = None,
+        persist: bool = False,
+        data_file: str | Path | None = None,
+    ):
         self.lock = threading.Lock()
         self.expected_api_key = (
             expected_api_key
             if expected_api_key is not None
             else (os.environ.get('INTERNAL_SERVICE_SECRET') or os.environ.get('ODOO_API_KEY') or '')
         )
-        self.reset()
+        self.persist = bool(persist)
+        self.data_file = Path(data_file) if data_file is not None else None
+        self.last_saved_at: str | None = None
+        self._seed_defaults()
+        if self.persist and self.data_file is not None:
+            self._load_from_disk()
+
+    def persistence_info(self) -> dict:
+        return {
+            'enabled': bool(self.persist and self.data_file is not None),
+            'file': str(self.data_file) if (self.persist and self.data_file is not None) else None,
+            'last_saved_at': self.last_saved_at,
+        }
+
+    def _serialize_state(self) -> dict:
+        return {
+            'version': 1,
+            'last_saved_at': self.last_saved_at,
+            'order_seq': self.order_seq,
+            'student_seq': self.student_seq,
+            'einvoice_seq': self.einvoice_seq,
+            'students': self.students,
+            'orders': self.orders,
+            'orders_by_idemp': self.orders_by_idemp,
+            'courses': self.courses,
+            'classrooms': self.classrooms,
+            'employees': self.employees,
+            'sessions': self.sessions,
+            'hr_attendances': self.hr_attendances,
+            'assets': self.assets,
+            'purchase_orders': self.purchase_orders,
+            'alerts': self.alerts,
+            'einvoices': self.einvoices,
+            'audit_log': self.audit_log,
+        }
+
+    def _load_from_disk(self) -> None:
+        if not self.data_file or not self.data_file.exists():
+            return
+        try:
+            raw = json.loads(self.data_file.read_text(encoding='utf-8'))
+            if not isinstance(raw, dict):
+                return
+            dict_fields = (
+                'students',
+                'orders',
+                'orders_by_idemp',
+                'courses',
+                'classrooms',
+                'employees',
+                'sessions',
+                'assets',
+                'purchase_orders',
+            )
+            list_fields = ('hr_attendances', 'alerts', 'einvoices', 'audit_log')
+            int_fields = ('order_seq', 'student_seq', 'einvoice_seq')
+            for field in dict_fields:
+                if not isinstance(raw.get(field), dict):
+                    return
+            for field in list_fields:
+                if not isinstance(raw.get(field), list):
+                    return
+            for field in int_fields:
+                val = raw.get(field)
+                if not isinstance(val, int) or isinstance(val, bool) or val < 0:
+                    return
+            self.order_seq = raw['order_seq']
+            self.student_seq = raw['student_seq']
+            self.einvoice_seq = raw['einvoice_seq']
+            self.students = raw['students']
+            self.orders = raw['orders']
+            self.orders_by_idemp = raw['orders_by_idemp']
+            self.courses = raw['courses']
+            self.classrooms = raw['classrooms']
+            self.employees = raw['employees']
+            self.sessions = raw['sessions']
+            self.hr_attendances = raw['hr_attendances']
+            self.assets = raw['assets']
+            self.purchase_orders = raw['purchase_orders']
+            self.alerts = raw['alerts']
+            self.einvoices = raw['einvoices']
+            self.audit_log = raw['audit_log']
+            saved_at = raw.get('last_saved_at')
+            self.last_saved_at = saved_at if isinstance(saved_at, str) else None
+        except (OSError, ValueError, TypeError, KeyError):
+            self._seed_defaults()
+            self.last_saved_at = None
+
+    def save_state(self) -> None:
+        if not self.persist or self.data_file is None:
+            return
+        prev_saved_at = self.last_saved_at
+        new_saved_at = utc_now_iso()
+        self.last_saved_at = new_saved_at
+        tmp_path = self.data_file.with_name(f'{self.data_file.name}.tmp')
+        try:
+            self.data_file.parent.mkdir(parents=True, exist_ok=True)
+            payload = json.dumps(self._serialize_state(), ensure_ascii=False, indent=2)
+            with open(tmp_path, 'w', encoding='utf-8') as fh:
+                fh.write(payload)
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.replace(tmp_path, self.data_file)
+        except OSError:
+            self.last_saved_at = prev_saved_at
+            try:
+                if tmp_path.exists():
+                    tmp_path.unlink()
+            except OSError:
+                pass
+            raise
 
     def reset(self) -> None:
+        self._seed_defaults()
+        self.save_state()
+
+    def _seed_defaults(self) -> None:
         self.order_seq = 0
         self.student_seq = 0
         self.einvoice_seq = 0
@@ -433,6 +552,7 @@ class DemoErpState:
             'einvoices': list(self.einvoices),
             'rbac_matrix': RBAC_MATRIX,
             'audit_log': list(self.audit_log[:12]),
+            'persistence': self.persistence_info(),
         }
 
     def _upsert_student(self, student_data: dict) -> dict:
@@ -1256,7 +1376,12 @@ def _make_handler(state: DemoErpState):
                 body = success_envelope(
                     'SUCCESS',
                     'Odoo Core ERP standalone demo is healthy.',
-                    {'service': 'steam_erp_core', 'status': 'UP', 'mode': 'STANDALONE_DEMO'},
+                    {
+                        'service': 'steam_erp_core',
+                        'status': 'UP',
+                        'mode': 'STANDALONE_DEMO',
+                        'persistence': state.persistence_info(),
+                    },
                 )
                 self._send_json(200, body, 'GET', path)
                 return
@@ -1298,6 +1423,7 @@ def _make_handler(state: DemoErpState):
                 return
 
             idemp_header = self.headers.get('X-Idempotency-Key')
+            did_reset = False
             with state.lock:
                 if path == '/api/v1/erp/oms/enrollments':
                     status, body = state.handle_create_enrollment(payload, idemp_header)
@@ -1321,30 +1447,51 @@ def _make_handler(state: DemoErpState):
                     status, body = state.handle_demo_depreciate(payload)
                 elif path == '/api/demo/reset':
                     state.reset()
+                    did_reset = True
                     status, body = 200, success_envelope('DEMO_RESET', 'Demo state reset to initial seed data.')
                 else:
                     self._send_json(404, error_envelope('ERR_NOT_FOUND', f'Route not found: {path}'))
                     return
+
+                if not did_reset and status < 400:
+                    state.save_state()
 
             self._send_json(status, body, 'POST', path, payload)
 
     return DemoRequestHandler
 
 
-def create_server(host: str = '127.0.0.1', port: int = 0, expected_api_key: str | None = None):
+def create_server(
+    host: str = '127.0.0.1',
+    port: int = 0,
+    expected_api_key: str | None = None,
+    persist: bool = False,
+    data_file: str | Path | None = None,
+):
     """Create a ThreadingHTTPServer bound to host:port and return (server, state)."""
-    state = DemoErpState(expected_api_key=expected_api_key)
+    state = DemoErpState(
+        expected_api_key=expected_api_key,
+        persist=persist,
+        data_file=data_file,
+    )
     server = ThreadingHTTPServer((host, port), _make_handler(state))
     return server, state
 
 
 def main() -> None:
-    server, state = create_server(host='127.0.0.1', port=PORT)
+    data_file = Path(
+        os.environ.get(
+            'ERP_DEMO_DATA_FILE',
+            str(Path(__file__).resolve().parent / 'data' / 'state.json'),
+        )
+    )
+    server, state = create_server(host='127.0.0.1', port=PORT, persist=True, data_file=data_file)
     mode = 'AUTH ENABLED (X-Internal-Api-Key required)' if state.expected_api_key else 'OPEN LOCAL DEMO (zero config)'
     print('=' * 68)
     print('  STEAM ERP Core (steam_erp_core) — Standalone Interactive Demo')
     print(f'  URL  : http://127.0.0.1:{PORT}')
     print(f'  Mode : {mode}')
+    print(f'  Data : {data_file} (atomic JSON persistence enabled)')
     print('  Press Ctrl+C to stop.')
     print('=' * 68)
     try:

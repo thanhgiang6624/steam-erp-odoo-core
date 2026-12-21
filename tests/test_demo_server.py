@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import json
 from pathlib import Path
+import tempfile
 import threading
 import unittest
 import urllib.error
@@ -239,6 +240,83 @@ class TestDemoServer(unittest.TestCase):
         self.assertEqual(st_cb, 200)
         self.assertEqual(b_cb['code'], 'AP_STATUS_UPDATED')
         self.assertEqual(b_cb['data']['vendor_bill_status'], 'DISCREPANCY')
+
+    def test_atomic_persistence_across_server_restart(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            data_file = Path(tmpdir) / 'nested' / 'state.json'
+
+            # Server #1: persist=True, create an enrollment and shut down
+            srv1, _state1 = self.demo.create_server(
+                host='127.0.0.1',
+                port=0,
+                expected_api_key='',
+                persist=True,
+                data_file=data_file,
+            )
+            port1 = srv1.server_address[1]
+            t1 = threading.Thread(target=srv1.serve_forever, daemon=True)
+            t1.start()
+            try:
+                url1 = f'http://127.0.0.1:{port1}/api/v1/erp/oms/enrollments'
+                payload = {
+                    'idempotency_key': 'T-PERSIST-01',
+                    'student': {'full_name': 'Persist Student', 'phone': '0912999888'},
+                    'course_code': 'STEAM-ROBOTICS-101',
+                    'classroom_code': 'CLS-HN01-T7CN',
+                    'tuition_fee': 8500000,
+                    'paid_amount': 3500000,
+                }
+                req = urllib.request.Request(
+                    url1,
+                    data=json.dumps(payload).encode('utf-8'),
+                    headers={'Content-Type': 'application/json'},
+                    method='POST',
+                )
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    self.assertEqual(resp.status, 201)
+                    created = json.loads(resp.read().decode('utf-8'))
+                    order_name = created['data']['order_name']
+
+                with urllib.request.urlopen(f'http://127.0.0.1:{port1}/api/demo/state', timeout=5) as resp:
+                    snap1 = json.loads(resp.read().decode('utf-8'))['data']
+                    saved_at_1 = snap1['persistence']['last_saved_at']
+                    self.assertTrue(snap1['persistence']['enabled'])
+                    self.assertIsNotNone(saved_at_1)
+            finally:
+                srv1.shutdown()
+                srv1.server_close()
+                t1.join(timeout=5)
+
+            self.assertTrue(data_file.exists())
+
+            # Server #2: point at the same state.json and confirm state persisted
+            srv2, state2 = self.demo.create_server(
+                host='127.0.0.1',
+                port=0,
+                expected_api_key='',
+                persist=True,
+                data_file=data_file,
+            )
+            port2 = srv2.server_address[1]
+            t2 = threading.Thread(target=srv2.serve_forever, daemon=True)
+            t2.start()
+            try:
+                with urllib.request.urlopen(f'http://127.0.0.1:{port2}/api/v1/erp/health', timeout=5) as resp:
+                    health = json.loads(resp.read().decode('utf-8'))
+                    self.assertTrue(health['data']['persistence']['enabled'])
+                    self.assertEqual(health['data']['persistence']['last_saved_at'], saved_at_1)
+
+                with urllib.request.urlopen(f'http://127.0.0.1:{port2}/api/demo/state', timeout=5) as resp:
+                    snap2 = json.loads(resp.read().decode('utf-8'))['data']
+                    self.assertEqual(len(snap2['orders']), 1)
+                    self.assertEqual(snap2['orders'][0]['order_name'], order_name)
+                    self.assertEqual(snap2['orders'][0]['student_name'], 'Persist Student')
+                    self.assertEqual(snap2['persistence']['last_saved_at'], saved_at_1)
+                    self.assertEqual(state2.classrooms['CLS-HN01-T7CN']['available_seats'], 14)
+            finally:
+                srv2.shutdown()
+                srv2.server_close()
+                t2.join(timeout=5)
 
 
 if __name__ == '__main__':
