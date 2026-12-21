@@ -1,21 +1,22 @@
-# User Stories & Acceptance Criteria — Core ERP (`steam_erp_core`)
+# 02 — User Stories, Acceptance Criteria & Screen Specifications
 
 **Document ID:** `US-ERP-CORE-001`  
 **Module:** `addons/steam_erp_core` (Odoo 17 Community)  
-**Standards:** INVEST-Compliant User Stories & Gherkin (`Given / When / Then`)  
-**Related Docs:** [BRD_ERP_CORE.md](./BRD_ERP_CORE.md) | [RTM_CORE.csv](./RTM_CORE.csv) | [TEST_CASES_CORE.csv](./TEST_CASES_CORE.csv) | [ERROR_CODE_CATALOG.csv](./ERROR_CODE_CATALOG.csv) | [RBAC_MATRIX.csv](./RBAC_MATRIX.csv)
+**Standards:** INVEST User Stories, Gherkin (`Given / When / Then`), Decision Tables & Field Validation Specs  
+**Artifact Type:** `[BA Document]`  
+**Related Docs:** [01_BRD_AND_PROCESS_FLOW.md](./01_BRD_AND_PROCESS_FLOW.md) | [03_API_DATA_AND_ERROR_SPEC.md](./03_API_DATA_AND_ERROR_SPEC.md) | [04_RTM.csv](./04_RTM.csv) | [05_TEST_CASES.csv](./05_TEST_CASES.csv) | [06_UAT_AND_DEFECT_LOG.md](./06_UAT_AND_DEFECT_LOG.md)
 
 ---
 
 ## 1. Story Inventory & Traceability Summary
 
-| Story ID | Domain | Short Title | Linked FR / BR | Linked Test Cases | Priority |
+| Story ID | Domain | Short Title | Linked FR / BR / NFR | Linked Test Cases | Priority |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `US-01` | OMS | Idempotent Student Enrollment & Sequential `STU-XXXX` Upsert | `FR-OMS-01`, `NFR-SEC-01`, `NFR-SEC-02` | `TC-002`, `TC-003`, `TC-006`, `TC-007` | Critical |
+| `US-01` | OMS | Idempotent Student Enrollment & Sequential `STU-XXXX` Upsert | `FR-OMS-01`, `NFR-SEC-01`, `NFR-SEC-02` | `TC-001`, `TC-002`, `TC-003`, `TC-006`, `TC-007` | Critical |
 | `US-02` | OMS | Tuition Credit Limit Gate (`BR-01`: `5,000,000` vs `5,000,001 VND`) | `FR-OMS-02`, `BR-01` | `TC-004`, `TC-005` | Critical |
 | `US-03` | OMS / BPM | Idempotent Payment Webhook & Remote Telegram Approval Decision | `FR-OMS-03`, `FR-BPM-01`, `BR-01` | `TC-008`, `TC-009`, `TC-010`, `TC-011` | Critical |
 | `US-04` | LMS | Classroom Seat Decrement & Attendance Roster Provisioning | `FR-LMS-01`, `BR-02` | `TC-014` | High |
-| `US-05` | LMS | Session Completion Gate (`BR-03` Part 1: `79%` vs `80%`) & eLearning Unlock | `FR-LMS-02`, `BR-03` | `TC-021`, `TC-022`, `TC-023` | Critical |
+| `US-05` | LMS | Session Completion Gate (`BR-03` P1: `79%` vs `80%`) & eLearning Unlock | `FR-LMS-02`, `BR-03` | `TC-021`, `TC-022`, `TC-023` | Critical |
 | `US-06` | AMS | Idempotent Auto-Generation of SHA-256 QR Assets on GRN Validation | `FR-AMS-01` | `TC-031` | Critical |
 | `US-07` | AMS | Schedule-Aware Equipment Reservation & `ASSET_SHORTAGE` Alerting | `FR-AMS-02`, `BR-02` | `TC-012`, `TC-013` | Critical |
 | `US-08` | AMS | Preventive Maintenance Alerts & Capped Monthly Depreciation Crons | `FR-AMS-03` | `TC-045`, `TC-046` | High |
@@ -28,16 +29,9 @@
 
 ### `US-01` — Idempotent Student Enrollment & Sequential `STU-XXXX` Upsert (OMS)
 
-**User Story:**  
 **As an** Admission Staff member (`group_steam_erp_admission`) integrating via Omnichannel Hub,  
 **I want** incoming student enrollments submitted to `POST /api/v1/erp/oms/enrollments` to validate numeric inputs, upsert `res.partner` with a sequential `STU-XXXX` code, and enforce idempotency on `idempotency_key`,  
 **So that** network retries never create duplicate `sale.order` records, double-decrement classroom seats, or corrupt tuition debt ledgers.
-
-- **Linked Requirements:** `FR-OMS-01`, `NFR-SEC-01`, `NFR-SEC-02`
-- **Linked Test Cases:** `TC-002`, `TC-003`, `TC-006`, `TC-007`
-- **Code Anchor:** `addons/steam_erp_core/controllers/erp_api.py::create_enrollment`, `addons/steam_erp_core/models/res_partner.py::generate_next_student_code`
-
-#### Acceptance Criteria
 
 ```gherkin
 Feature: Idempotent Student Enrollment Ingestion
@@ -46,12 +40,12 @@ Feature: Idempotent Student Enrollment Ingestion
     Given a valid "X-Internal-Api-Key" header matching INTERNAL_SERVICE_SECRET
     And classroom "CLS-HN01-T7CN" exists with available_seats > 0
     And course product "STEAM-ROBOTICS-101" exists
-    When the Hub sends POST /api/v1/erp/oms/enrollments with a new idempotency_key "IDEMP-001", tuition_fee 8500000, and paid_amount 4000000
+    When the Hub sends POST /api/v1/erp/oms/enrollments with idempotency_key "IDEMP-001", tuition_fee 8500000, and paid_amount 4000000
     Then the system creates or updates res.partner with a unique student_code matching "STU-XXXX"
     And creates a sale.order linked to classroom "CLS-HN01-T7CN"
     And returns HTTP 201 with success=true, code="ENROLLMENT_CONFIRMED", and UTC ISO-8601 timestamp ending in "Z"
 
-  Scenario: Boundary / Negative - Missing or invalid internal API key
+  Scenario: Security - Missing or invalid internal API key
     Given an enrollment request without "X-Internal-Api-Key" or with an incorrect secret
     When the caller sends POST /api/v1/erp/oms/enrollments
     Then constant-time verification via hmac.compare_digest rejects the call
@@ -79,16 +73,9 @@ Feature: Idempotent Student Enrollment Ingestion
 
 ### `US-02` — Tuition Credit Limit Gate (`BR-01`) (OMS)
 
-**User Story:**  
 **As a** Chief Accountant (`group_steam_erp_accountant`) and Branch Manager (`group_steam_erp_manager`),  
-**I want** every enrollment to automatically evaluate `current_tuition_debt + max(tuition_fee - paid_amount, 0)` against the student's `credit_limit` (default `5,000,000 VND`),  
-**So that** enrollments exceeding the credit limit are held for remote manager approval instead of silently generating unapproved bad debt.
-
-- **Linked Requirements:** `FR-OMS-02`, `BR-01`
-- **Linked Test Cases:** `TC-004`, `TC-005`
-- **Code Anchor:** `addons/steam_erp_core/models/sale_order.py::evaluate_credit_and_confirm`
-
-#### Acceptance Criteria
+**I want** every enrollment to evaluate `current_tuition_debt + max(tuition_fee - paid_amount, 0)` against `credit_limit` (default `5,000,000 VND`),  
+**So that** enrollments exceeding the credit limit are held for remote manager approval instead of creating unapproved bad debt.
 
 ```gherkin
 Feature: BR-01 Tuition Credit Limit Guard
@@ -98,7 +85,7 @@ Feature: BR-01 Tuition Credit Limit Guard
     And classroom "CLS-TEST-01" has available_seats 10 and an AVAILABLE branch ROBOTICS_KIT
     When evaluate_credit_and_confirm is called with tuition_fee 8500000 and paid_amount 3500000
     Then total_debt equals exactly 5000000.0
-    And the enrollment is approved immediately with erp_enrollment_state="CONFIRMED" (HTTP 201 "ENROLLMENT_CONFIRMED")
+    And erp_enrollment_state becomes "CONFIRMED" (HTTP 201 "ENROLLMENT_CONFIRMED")
     And student.current_tuition_debt is updated to 5000000.0
     And classroom.available_seats decreases from 10 to 9 and 1 kit moves to "RESERVED"
 
@@ -106,10 +93,10 @@ Feature: BR-01 Tuition Credit Limit Guard
     Given a student has current_tuition_debt 0 and credit_limit 5000000
     And classroom "CLS-TEST-01" has available_seats 10
     When evaluate_credit_and_confirm is called with tuition_fee 8500000 and paid_amount 3499999
-    Then total_debt equals 5000001.0 which is strictly greater than credit_limit 5000000.0
-    And erp_enrollment_state is set to "PENDING_APPROVAL" with a generated approval_request_id "APR-YYYY-XXXX"
+    Then total_debt equals 5000001.0 strictly exceeding credit_limit 5000000.0
+    And erp_enrollment_state is set to "PENDING_APPROVAL" with approval_request_id "APR-YYYY-XXXX"
     And the API returns HTTP 202 with code="PENDING_CREDIT_APPROVAL"
-    And classroom.available_seats remains 10, student debt is not increased, and no asset is reserved yet
+    And classroom.available_seats remains 10, student debt is unchanged, and no asset is reserved yet
 
   Scenario: Edge case - Partner credit_limit configured as 0 falls back to 5,000,000 VND
     Given a student record has credit_limit set to 0.0
@@ -121,16 +108,9 @@ Feature: BR-01 Tuition Credit Limit Guard
 
 ### `US-03` — Idempotent Payment Webhook & Remote Manager Approval (OMS / BPM)
 
-**User Story:**  
 **As a** Branch Manager (`group_steam_erp_manager`) and Chief Accountant (`group_steam_erp_accountant`),  
-**I want** VietQR/MoMo payment webhooks and remote Telegram approval decisions (`APPROVED` / `REJECTED`) to execute idempotently and automatically trigger E-Invoice issuance when `PAID_FULL`,  
-**So that** double-clicks on Telegram buttons or replayed gateway webhooks never double-deduct tuition debt, double-decrement seats, or leave paid orders without an invoice.
-
-- **Linked Requirements:** `FR-OMS-03`, `FR-BPM-01`, `BR-01`
-- **Linked Test Cases:** `TC-008`, `TC-009`, `TC-010`, `TC-011`
-- **Code Anchor:** `addons/steam_erp_core/models/sale_order.py::record_payment_idempotent`, `addons/steam_erp_core/models/sale_order.py::process_remote_approval`, `addons/steam_erp_core/controllers/erp_api.py::approval_decision`
-
-#### Acceptance Criteria
+**I want** VietQR/MoMo payment webhooks and remote Telegram approval decisions (`APPROVED` / `REJECTED`) to execute idempotently and trigger E-Invoice issuance when `PAID_FULL`,  
+**So that** double-clicks or replayed webhooks never double-deduct debt or double-decrement seats.
 
 ```gherkin
 Feature: Idempotent Payment Processing and Remote Approval Decisions
@@ -140,7 +120,7 @@ Feature: Idempotent Payment Processing and Remote Approval Decisions
     When POST /api/v1/erp/oms/payments/webhook arrives with idempotency_key "PAY-001" and amount 5000000
     Then student.current_tuition_debt decreases by 5000000 (floored at 0.0)
     And erp_enrollment_state becomes "PAID_FULL"
-    And _trigger_einvoice_gateway sends POST /api/v1/einvoice/tuition/issue with idempotency_key "INV-<order_name>"
+    And _trigger_einvoice_gateway posts to /api/v1/einvoice/tuition/issue with idempotency_key "INV-<order_name>"
     And the API returns HTTP 200 with code="PAYMENT_RECORDED"
 
   Scenario: Idempotency - Replayed payment webhook does not double-deduct debt
@@ -177,16 +157,9 @@ Feature: Idempotent Payment Processing and Remote Approval Decisions
 
 ### `US-04` — Classroom Seat Decrement & Attendance Roster Provisioning (LMS)
 
-**User Story:**  
 **As an** Admission Staff member (`group_steam_erp_admission`) or Instructor (`group_steam_erp_instructor`),  
-**I want** confirming an enrollment order to atomically decrement `available_seats`, append the student to `classroom.student_ids`, and seed `UNMARKED` attendance lines on all non-completed sessions,  
-**So that** instructors immediately see an accurate class roster without manual spreadsheet copying and classrooms never oversell seats.
-
-- **Linked Requirements:** `FR-LMS-01`, `BR-02`
-- **Linked Test Cases:** `TC-014`
-- **Code Anchor:** `addons/steam_erp_core/models/sale_order.py::_confirm_enrollment_and_reserve_resources`, `addons/steam_erp_core/models/lms_classroom.py`
-
-#### Acceptance Criteria
+**I want** confirming an enrollment to atomically decrement `available_seats`, append the student to `classroom.student_ids`, and seed `UNMARKED` attendance lines on open sessions,  
+**So that** instructors immediately see an accurate class roster and classrooms never oversell seats.
 
 ```gherkin
 Feature: Automated Classroom Roster Provisioning on Enrollment Confirmation
@@ -209,16 +182,9 @@ Feature: Automated Classroom Roster Provisioning on Enrollment Confirmation
 
 ### `US-05` — Session Completion Gate (`BR-03` Part 1) & eLearning Unlock (LMS)
 
-**User Story:**  
 **As an** Instructor (`group_steam_erp_instructor`),  
-**I want** the system to block completing an `lms.session` until I have checked in and marked at least `80%` of students, then automatically unlock eLearning content exclusively for `PRESENT` students and sync my teaching hours,  
-**So that** students only receive course materials after attending and academic records stay audit-ready before payroll calculation.
-
-- **Linked Requirements:** `FR-LMS-02`, `BR-03` (Part 1)
-- **Linked Test Cases:** `TC-021`, `TC-022`, `TC-023`
-- **Code Anchor:** `addons/steam_erp_core/models/lms_classroom.py::action_complete_session_and_attendance`, `addons/steam_erp_core/models/lms_classroom.py::_unlock_elearning_content`
-
-#### Acceptance Criteria
+**I want** the system to block completing an `lms.session` until I have checked in and marked at least `80%` of students, then unlock eLearning content exclusively for `PRESENT` students and sync my teaching hours,  
+**So that** students only receive materials after attending and academic records stay audit-ready for payroll.
 
 ```gherkin
 Feature: BR-03 Part 1 Session Completion Gate and eLearning Unlock
@@ -254,16 +220,9 @@ Feature: BR-03 Part 1 Session Completion Gate and eLearning Unlock
 
 ### `US-06` — Idempotent Auto-Generation of SHA-256 QR Assets on GRN Validation (AMS)
 
-**User Story:**  
 **As a** Warehouse & Asset Staff member (`group_steam_erp_warehouse`),  
-**I want** validating an incoming PO Goods Receipt Note (`stock.picking.button_validate()`) to automatically generate one `ams.asset` record per received unit with a unique `AST-{PO}-{CODE}-{SEQ}` asset code, 64-character SHA-256 `qr_hash`, and PNG QR code image,  
-**So that** newly procured Robotics Kits, Laptops, and Projectors are immediately traceable without manual labeling errors or duplicate tags.
-
-- **Linked Requirements:** `FR-AMS-01`
-- **Linked Test Cases:** `TC-031`
-- **Code Anchor:** `addons/steam_erp_core/models/purchase_order.py::StockPicking.button_validate`, `addons/steam_erp_core/models/ams_asset.py::_build_qr_payload`
-
-#### Acceptance Criteria
+**I want** validating an incoming PO GRN (`stock.picking.button_validate()`) to auto-generate one `ams.asset` per received unit with a unique `AST-{PO}-{CODE}-{SEQ}` code, 64-character SHA-256 `qr_hash`, and PNG QR code image,  
+**So that** newly procured hardware is immediately traceable without manual labeling errors or duplicate tags.
 
 ```gherkin
 Feature: FR-AMS-01 Idempotent QR Asset Creation on GRN Validation
@@ -275,13 +234,13 @@ Feature: FR-AMS-01 Idempotent QR Asset Creation on GRN Validation
     Then exactly 10 ams.asset records are created in state "AVAILABLE"
     And each asset receives a unique asset_code matching "AST-PO-2026-0031-KIT-SPIKE-PRIME-XXX"
     And each asset has a unique 64-character SHA-256 qr_hash and a base64 PNG qr_code_image (when qrcode library is present)
-    And category is inferred as "ROBOTICS_KIT" ("LAPTOP" for codes/names containing "LAP", "PROJECTOR" for "PRJ"/"PROJ")
+    And category is inferred as "ROBOTICS_KIT" ("LAPTOP" for "LAP", "PROJECTOR" for "PRJ"/"PROJ")
 
   Scenario: Idempotency - Re-running GRN asset creation for the same picking creates zero duplicates
     Given ams.asset records already exist with picking_id equal to the validated GRN
     When _create_assets_from_incoming_grn() or button_validate() runs again for that picking
     Then Asset.search_count([('picking_id', '=', picking.id)]) is non-zero and skips creation
-    And no duplicate asset records are generated
+    And zero duplicate asset records are generated
 
   Scenario: Boundary - Zero done quantity or non-incoming/non-PO picking is ignored
     Given a stock.picking is outgoing, internal, missing purchase_id, or has move quantity 0
@@ -293,16 +252,9 @@ Feature: FR-AMS-01 Idempotent QR Asset Creation on GRN Validation
 
 ### `US-07` — Schedule-Aware Equipment Reservation & Shortage Alerting (AMS)
 
-**User Story:**  
 **As a** Warehouse & Asset Staff member (`group_steam_erp_warehouse`),  
-**I want** `BR-02` to reserve an `AVAILABLE` branch asset prioritizing `ROBOTICS_KIT` without `schedule_slot` conflicts — and alert Omnichannel Hub if none exist — whenever an enrollment is confirmed,  
-**So that** instructors never walk into a class missing Robotics Kits and operations gets proactive shortage visibility.
-
-- **Linked Requirements:** `FR-AMS-02`, `BR-02`
-- **Linked Test Cases:** `TC-012`, `TC-013`
-- **Code Anchor:** `addons/steam_erp_core/models/ams_asset.py::reserve_for_classroom`, `addons/steam_erp_core/models/ams_asset.py::_send_asset_alert`
-
-#### Acceptance Criteria
+**I want** `BR-02` to reserve an `AVAILABLE` branch asset prioritizing `ROBOTICS_KIT` without `schedule_slot` conflicts — and alert Omnichannel Hub if none exist — on enrollment confirmation,  
+**So that** instructors never face missing Robotics Kits and operations gets instant shortage visibility.
 
 ```gherkin
 Feature: BR-02 Schedule-Aware Classroom Asset Reservation
@@ -329,16 +281,9 @@ Feature: BR-02 Schedule-Aware Classroom Asset Reservation
 
 ### `US-08` — Preventive Maintenance Alerts & Capped Monthly Depreciation Crons (AMS)
 
-**User Story:**  
 **As a** Chief Accountant (`group_steam_erp_accountant`) and Warehouse Staff member (`group_steam_erp_warehouse`),  
-**I want** automated daily maintenance alert crons and monthly straight-line depreciation crons that never depreciate past `purchase_value`,  
-**So that** equipment breakdowns are prevented early and fixed-asset book values never go negative.
-
-- **Linked Requirements:** `FR-AMS-03`
-- **Linked Test Cases:** `TC-045`, `TC-046`
-- **Code Anchor:** `addons/steam_erp_core/models/ams_asset.py::cron_send_maintenance_alerts`, `addons/steam_erp_core/models/ams_asset.py::cron_compute_monthly_depreciation`, `addons/steam_erp_core/data/cron_jobs.xml`
-
-#### Acceptance Criteria
+**I want** automated daily maintenance alert crons and monthly straight-line depreciation crons capped at `purchase_value`,  
+**So that** equipment breakdowns are prevented early and book values never go negative.
 
 ```gherkin
 Feature: FR-AMS-03 Automated Maintenance Alerts and Monthly Depreciation
@@ -360,16 +305,9 @@ Feature: FR-AMS-03 Automated Maintenance Alerts and Monthly Depreciation
 
 ### `US-09` — Instructor Check-In, Auto-Synced Attendance & Offboarding Asset Guard (HRM)
 
-**User Story:**  
 **As a** Branch Manager (`group_steam_erp_manager`) and Instructor (`group_steam_erp_instructor`),  
-**I want** Telegram instructor check-ins to assign reserved classroom assets to the instructor, session completion to auto-create unique `hr.attendance` (`LMS_AUTO_SYNC`), and offboarding to be strictly blocked while any unreturned assets remain assigned,  
-**So that** teaching payroll is accurate and departing employees cannot leave with unreturned laptops or Robotics Kits.
-
-- **Linked Requirements:** `FR-HRM-01`, `FR-HRM-02`, `FR-HRM-03`, `BR-03` (Parts 1 & 2)
-- **Linked Test Cases:** `TC-015`, `TC-023`, `TC-049`, `TC-050`
-- **Code Anchor:** `addons/steam_erp_core/controllers/erp_api.py::instructor_checkin`, `addons/steam_erp_core/models/lms_classroom.py::_sync_instructor_attendance`, `addons/steam_erp_core/models/hr_employee.py::write`
-
-#### Acceptance Criteria
+**I want** Telegram check-ins to assign reserved classroom assets to the instructor, session completion to auto-create unique `hr.attendance` (`LMS_AUTO_SYNC`), and offboarding to be blocked while unreturned assets remain assigned,  
+**So that** payroll is accurate and departing employees cannot keep company hardware.
 
 ```gherkin
 Feature: HRM Instructor Check-In, Attendance Sync, and BR-03 Offboarding Guard
@@ -405,16 +343,9 @@ Feature: HRM Instructor Check-In, Attendance Sync, and BR-03 Offboarding Guard
 
 ### `US-10` — PO/GRN Summary Feed & 3-Way AP Reconciliation Callback (Procurement / AP)
 
-**User Story:**  
 **As a** Chief Accountant (`group_steam_erp_accountant`),  
-**I want** Odoo to expose Purchase Order lines and incoming GRN received quantities via REST and accept reconciliation status callbacks from the AP Engine,  
-**So that** partial deliveries such as `PO-2026-0032` (`8/10` received on `WH/IN/00046`) are automatically flagged as `DISCREPANCY` while matched POs become `READY_TO_PAY` with an auditable hash trail.
-
-- **Linked Requirements:** `FR-AP-01`, `FR-AP-02`
-- **Linked Test Cases:** `TC-051`, `TC-052`
-- **Code Anchor:** `addons/steam_erp_core/controllers/erp_api.py::get_po_grn_summary`, `addons/steam_erp_core/controllers/erp_api.py::reconciliation_callback`, `addons/steam_erp_core/models/purchase_order.py`
-
-#### Acceptance Criteria
+**I want** Odoo to expose Purchase Order lines and incoming GRN received quantities via REST and accept reconciliation callbacks from the AP Engine,  
+**So that** partial deliveries such as `PO-2026-0032` (`8/10` received on `WH/IN/00046`) are automatically flagged as `DISCREPANCY` while matched POs become `READY_TO_PAY`.
 
 ```gherkin
 Feature: 3-Way AP Procurement Bridge
@@ -439,3 +370,75 @@ Feature: 3-Way AP Procurement Bridge
     And a chatter audit entry is posted via message_post
     And the API returns HTTP 200 with code="AP_STATUS_UPDATED"
 ```
+
+---
+
+## 3. Decision Tables
+
+### 3.1. `BR-01` Credit Gate & Seat Reservation Decision Table
+
+| Existing Debt | Tuition Fee | Paid Amount | Projected Debt | Credit Limit | Outcome Status | HTTP | Seat Decrement | Asset Lock (`BR-02`) | E-Invoice |
+| ---: | ---: | ---: | ---: | ---: | :--- | :---: | :---: | :---: | :---: |
+| `0` | `8,500,000` | `8,500,000` | `0` | `5,000,000` | `PAID_FULL` | `201` | `-1` | Yes | Triggered |
+| `0` | `8,500,000` | `3,500,000` | `5,000,000` | `5,000,000` | `CONFIRMED` | `201` | `-1` | Yes | No |
+| `0` | `8,500,000` | `3,499,999` | `5,000,001` | `5,000,000` | `PENDING_APPROVAL` | `202` | `0` (held) | No (held) | No |
+| `2,000,000` | `8,500,000` | `5,000,000` | `5,500,000` | `5,000,000` | `PENDING_APPROVAL` | `202` | `0` (held) | No (held) | No |
+| `0` | `8,500,000` | `4,000,000` | `4,500,000` | `0` *(fallback `5M`)* | `CONFIRMED` | `201` | `-1` | Yes | No |
+
+### 3.2. `BR-03` Part 1 Session Completion Decision Table
+
+| Session State | `instructor_checked_in` | Total Students | Marked (`!= UNMARKED`) | Ratio | Result | eLearning Unlock | `hr.attendance` | Asset Action |
+| :--- | :---: | ---: | ---: | ---: | :--- | :--- | :---: | :--- |
+| `COMPLETED` | `True` | `5` | `5` | `100%` | Blocked (`ValidationError`) | No | No | None |
+| `SCHEDULED` | `False` | `5` | `5` | `100%` | Blocked (`BR03_CHECKIN_REQUIRED`) | No | No | None |
+| `IN_PROGRESS` | `True` | `100` | `79` | `79%` | Blocked (`BR03_ATTENDANCE_THRESHOLD`) | No | No | None |
+| `IN_PROGRESS` | `True` | `5` | `4` *(3P/1A/1U)* | `80%` | `COMPLETED` | `3` `PRESENT` only | `LMS_AUTO_SYNC` | `+hours` & release/reset |
+| `IN_PROGRESS` | `True` | `0` | `0` | N/A | `COMPLETED` | None | `LMS_AUTO_SYNC` | `+hours` & release/reset |
+
+### 3.3. `FR-AMS-01` Asset Category Inference Table
+
+| Product `default_code` / `name` contains | Inferred `category` | Example Asset Code |
+| :--- | :--- | :--- |
+| `LAP` (case-insensitive) | `LAPTOP` | `AST-PO-2026-0040-LAP-DELL-001` |
+| `PRJ` or `PROJ` (case-insensitive) | `PROJECTOR` | `AST-PO-2026-0041-PRJ-EPSON-001` |
+| Anything else | `ROBOTICS_KIT` | `AST-PO-2026-0031-KIT-SPIKE-PRIME-001` |
+
+---
+
+## 4. Screen & Field Validation Specifications
+
+### 4.1. Navigation Hierarchy (`views/menus.xml`)
+
+- **`STEAM ERP` (`menu_steam_erp_root`)**
+  - **`LMS Đào tạo` (`menu_steam_lms_root`)** → `Classrooms` (`action_lms_classroom`), `Teaching Sessions` (`action_lms_session`)
+  - **`AMS Tài sản` (`menu_steam_ams_root`)** → `Assets & QR Kits` (`action_ams_asset`)
+- **Inherited Odoo Menus:** Contacts (`STEAM ERP`), Sales Orders (`OMS & E-Invoice`), Employees (`STEAM HRM & Telegram`), Attendances (inline after `check_out`), Purchase Orders (`3-Way AP Reconciliation`).
+
+### 4.2. Standalone Odoo Views
+
+| Screen ID | Model | Views / Statusbar | Key Fields & Actions |
+| :--- | :--- | :--- | :--- |
+| **`SCR-LMS-01`** | `lms.classroom` | Tree (`code`, `name`, `course_code`, `branch_code`, `instructor_id`, `schedule_slot`, `available_seats`, `max_capacity`, `state` badge) & Form (`OPEN` → `IN_PROGRESS` → `COMPLETED`) | Notebook tabs: `Sessions`, `Enrolled Students`, `Reserved Assets`; `mail.thread` chatter. |
+| **`SCR-LMS-02`** | `lms.session` | Tree & Form (`SCHEDULED` → `IN_PROGRESS` → `COMPLETED`) | Header button `action_complete_session_and_attendance` (`Hoàn tất buổi dạy & Chốt điểm danh`, hidden when `COMPLETED`). Editable-bottom `attendance_line_ids` (`student_id`, `status`, `content_unlocked` RO). |
+| **`SCR-AMS-01`** | `ams.asset` | Tree & Form (`AVAILABLE` → `RESERVED` → `ASSIGNED` → `MAINTENANCE` → `RETIRED`) | Header button `generate_qr_hash_and_image`. Avatar `qr_code_image`, `qr_hash` (RO), `category`, `branch_code`, `reserved_classroom_id`, `custodian_employee_id`, `purchase_value`, `accumulated_depreciation`, `useful_life_months`, `usage_hours`, `maintenance_threshold_hours`, `next_maintenance_date`. |
+
+### 4.3. Inherited Odoo View Extensions (`views/erp_inherit_views.xml`)
+
+| Screen ID | Base View / Model | Location | Fields & Validation Notes |
+| :--- | :--- | :--- | :--- |
+| `view_partner_form_steam_erp` | `base.view_partner_form` (`res.partner`) | Tab `STEAM ERP` | `is_student`, `student_code` (unique), `parent_name`, `parent_phone`, `current_tuition_debt`, `credit_limit` (default `5,000,000.0`), `is_vendor`, `tax_code`. |
+| `view_order_form_steam_erp` | `sale.view_order_form` (`sale.order`) | Tab `OMS & E-Invoice` | `classroom_id`, `erp_enrollment_state`, `erp_amount_paid`, `idempotency_key` (RO, unique), `approval_request_id` (RO), `einvoice_template` (RO), `einvoice_number` (RO), `einvoice_lookup_code` (RO), `einvoice_xml_path` (RO). |
+| `view_employee_form_steam_erp` | `hr.view_employee_form` (`hr.employee`) | Tab `STEAM HRM & Telegram` | `employee_code` (unique), `telegram_user_id` (unique), `job_role` (`INSTRUCTOR`/`STAFF`/`MANAGER`), `employment_status` (`ACTIVE`/`OFFBOARDING`/`OFFBOARDED` — guarded by `BR-03` Part 2). |
+| `view_attendance_form_steam_erp` | `hr_attendance.hr_attendance_view_form` (`hr.attendance`) | After `check_out` | `classroom_id`, `session_code` (unique), `source` (`LMS_AUTO_SYNC`/`MANUAL`). |
+| `view_purchase_order_form_steam_erp` | `purchase.purchase_order_form` (`purchase.order`) | Tab `3-Way AP Reconciliation` | `ap_reconciliation_status`, `reconciliation_id` (RO), `supplier_invoice_number` (RO), `approval_request_id` (RO), `reconciliation_audit_hash` (RO), `reconciliation_discrepancies` (RO). |
+
+### 4.4. Field Validation Rules (UI & API)
+
+| Field | Validation Rule | Error Behavior |
+| :--- | :--- | :--- |
+| `tuition_fee`, `paid_amount` | Must be valid numeric (`not None`, `not bool`), `>= 0`. | HTTP `400 ERR_VALIDATION_FAILED` with `errors[].field`. |
+| `amount` (payment webhook) | Must be valid numeric (`not None`, `not bool`), `> 0`. | HTTP `400 ERR_VALIDATION_FAILED` (API) / HTTP `422 ERR_PAYMENT_FAILED` (model). |
+| `decision` (approval) | Enum strictly in `('APPROVED', 'REJECTED')`. | HTTP `400 ERR_VALIDATION_FAILED`. |
+| `approval_type` | Enum strictly in `('TUITION_CREDIT_LIMIT', 'PURCHASE_ORDER')`. | HTTP `400 ERR_INVALID_APPROVAL_TYPE`. |
+| `employment_status = 'OFFBOARDED'` | Zero assigned `ams.asset` in state not in `('AVAILABLE', 'RETIRED')`. | Odoo `ValidationError` prefixed `ERR_UNRETURNED_ASSETS` with QR hashes. |
+| `lms.session` completion | `state != 'COMPLETED'`, `instructor_checked_in == True`, marked ratio `>= 0.80`. | Odoo `ValidationError` (`BR03_CHECKIN_REQUIRED` / `BR03_ATTENDANCE_THRESHOLD` / `SESSION_ALREADY_COMPLETED`). |

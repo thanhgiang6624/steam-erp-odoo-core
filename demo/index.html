@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STEAM ERP Core (Odoo 17) — Interactive Business Rule Demo</title>
+<style>
+  :root {
+    --bg: #07111f;
+    --bg-elev: #0d1b2f;
+    --card: #11233d;
+    --card-alt: #0b182a;
+    --border: #1f3a5f;
+    --text: #e6eef9;
+    --muted: #93abc9;
+    --accent: #38bdf8;
+    --accent-strong: #0ea5e9;
+    --success: #22c55e;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --purple: #a78bfa;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at top right, #102a49 0%, var(--bg) 52%);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.45;
+    min-height: 100vh;
+  }
+  .shell {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 18px 22px;
+    background: linear-gradient(135deg, #0d213a 0%, #091729 100%);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    margin-bottom: 18px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 1.25rem;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand .subtitle {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-top: 4px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .badge-up { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+  .badge-info { background: rgba(56, 189, 248, 0.15); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
+  .badge-warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+  .badge-danger { background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); }
+  .badge-purple { background: rgba(167, 139, 250, 0.16); color: #c4b5fd; border: 1px solid rgba(167, 139, 250, 0.4); }
+  .badge-muted { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }
+  .header-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .kpi {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 13px 16px;
+  }
+  .kpi .label { color: var(--muted); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi .value { font-size: 1.45rem; font-weight: 700; margin-top: 3px; color: #f8fafc; }
+  .kpi .hint { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+  nav.tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+  }
+  .tab-btn {
+    background: var(--bg-elev);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 15px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .tab-btn:hover { color: var(--text); border-color: var(--accent); }
+  .tab-btn.active {
+    background: linear-gradient(135deg, #0284c7, #0369a1);
+    color: #fff;
+    border-color: #38bdf8;
+    box-shadow: 0 4px 14px rgba(14, 165, 233, 0.25);
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 18px;
+    margin-bottom: 16px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+  }
+  .card h2 {
+    margin: 0 0 6px 0;
+    font-size: 1.02rem;
+    color: #f8fafc;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .card p.desc { margin: 0 0 14px 0; font-size: 0.83rem; color: var(--muted); }
+  .form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  label.field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  input, select {
+    background: var(--card-alt);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.86rem;
+    outline: none;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px 0; }
+  button.btn {
+    background: #173459;
+    color: var(--text);
+    border: 1px solid #2c5282;
+    border-radius: 8px;
+    padding: 8px 13px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  button.btn:hover { filter: brightness(1.15); border-color: var(--accent); }
+  button.btn-primary { background: var(--accent-strong); border-color: var(--accent); color: #fff; }
+  button.btn-success { background: #15803d; border-color: #22c55e; color: #fff; }
+  button.btn-warn { background: #b45309; border-color: #f59e0b; color: #fff; }
+  button.btn-danger { background: #b91c1c; border-color: #ef4444; color: #fff; }
+  button.btn-sm { padding: 5px 9px; font-size: 0.75rem; }
+  .toast {
+    margin-top: 10px;
+    padding: 10px 13px;
+    border-radius: 9px;
+    font-size: 0.83rem;
+    display: none;
+    border: 1px solid transparent;
+    word-break: break-word;
+  }
+  .toast.show { display: block; }
+  .toast.ok { background: rgba(34, 197, 94, 0.13); border-color: rgba(34, 197, 94, 0.45); color: #bbf7d0; }
+  .toast.warn { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.45); color: #fde68a; }
+  .toast.err { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.45); color: #fecaca; }
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+  }
+  th, td {
+    text-align: left;
+    padding: 9px 10px;
+    border-bottom: 1px solid rgba(31, 58, 95, 0.75);
+    vertical-align: middle;
+  }
+  th {
+    color: var(--muted);
+    font-size: 0.73rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: rgba(7, 17, 31, 0.55);
+  }
+  tr:hover td { background: rgba(56, 189, 248, 0.05); }
+  .mono { font-family: var(--mono); font-size: 0.78rem; }
+  pre.json-box {
+    margin: 0;
+    background: #060e1a;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    color: #bae6fd;
+    overflow-x: auto;
+    max-height: 360px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .log-item {
+    border: 1px solid var(--border);
+    background: var(--card-alt);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+  .log-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+    font-size: 0.8rem;
+  }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .empty-note { color: var(--muted); font-size: 0.82rem; font-style: italic; padding: 8px 0; }
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.78rem;
+    margin: 22px 0 6px 0;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">
+      <h1>
+        <span>STEAM ERP Core</span>
+        <span class="badge badge-info">Odoo 17 · steam_erp_core</span>
+        <span class="badge badge-up" id="health-badge">● Checking…</span>
+      </h1>
+      <div class="subtitle">Zero-Dependency Interactive Standalone Demo — Enforcing BR-01, BR-02, BR-03, FR-AMS-01 &amp; 3-Way AP Bridge</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn" onclick="checkHealth()">Ping /health</button>
+      <button class="btn btn-danger" onclick="resetDemo()">Reset Demo State</button>
+    </div>
+  </header>
+
+  <section class="kpi-strip">
+    <div class="kpi">
+      <div class="label">CLS-HN01-T7CN Seats</div>
+      <div class="value" id="kpi-seats">—</div>
+      <div class="hint">Decrements on BR-01 confirm</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Enrollment Orders</div>
+      <div class="value" id="kpi-orders">0</div>
+      <div class="hint" id="kpi-pending">0 pending approval</div>
+    </div>
+    <div class="kpi">
+      <div class="label">AMS QR Assets</div>
+      <div class="value" id="kpi-assets">0</div>
+      <div class="hint" id="kpi-assets-sub">0 available · 0 reserved · 0 assigned</div>
+    </div>
+    <div class="kpi">
+      <div class="label">E-Invoices / HR Sync</div>
+      <div class="value" id="kpi-sync">0 / 0</div>
+      <div class="hint">PAID_FULL invoices · LMS_AUTO_SYNC</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Asset Alerts</div>
+      <div class="value" id="kpi-alerts">0</div>
+      <div class="hint">BR-02 shortage notifications</div>
+    </div>
+  </section>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="oms" onclick="switchTab('oms')">1. OMS &amp; BR-01 Credit Gate</button>
+    <button class="tab-btn" data-tab="lms" onclick="switchTab('lms')">2. LMS &amp; BR-03 Attendance / Offboarding</button>
+    <button class="tab-btn" data-tab="ams" onclick="switchTab('ams')">3. AMS QR (FR-AMS-01) &amp; BR-02 Kit Lock</button>
+    <button class="tab-btn" data-tab="rbac" onclick="switchTab('rbac')">4. RBAC 5 Roles &amp; Live JSON Inspector</button>
+  </nav>
+
+  <!-- TAB 1: OMS & BR-01 -->
+  <section id="tab-oms" class="tab-panel active">
+    <div class="grid-2">
+      <div class="card">
+        <h2>
+          <span>Student Enrollment &amp; BR-01 Credit Gate</span>
+          <span class="badge badge-info">POST /api/v1/erp/oms/enrollments</span>
+        </h2>
+        <p class="desc">Credit limit threshold: <strong>5,000,000 VND</strong>. Exact 5M confirms immediately (HTTP 201 + BR-02 kit lock). 5,000,001 VND queues <code>PENDING_APPROVAL</code> (HTTP 202).</p>
+        <div class="pill-row">
+          <button class="btn btn-sm btn-success" onclick="applyPreset('paid')">Preset: &le; 5M (Paid Full)</button>
+          <button class="btn btn-sm btn-primary" onclick="applyPreset('exact')">Preset: 5,000,000 VND (Exact)</button>
+          <button class="btn btn-sm btn-warn" onclick="applyPreset('over')">Preset: 5,000,001 VND (+1 Over)</button>
+          <button class="btn btn-sm" onclick="applyPreset('shortage')">Preset: HN02 Shortage (BR-02)</button>
+        </div>
+        <div class="form-row">
+          <label class="field">Student Full Name
+            <input id="enr-name" value="Nguyễn Minh An">
+          </label>
+          <label class="field">Phone
+            <input id="enr-phone" value="0912345678">
+          </label>
+        </div>
+        <div class="form-row">
+          <label class="field">Classroom
+            <select id="enr-class">
+              <option value="CLS-HN01-T7CN">CLS-HN01-T7CN (HN01 - Robotics Kits)</option>
+              <option value="CLS-HN02-EMPTY">CLS-HN02-EMPTY (HN02 - No Kits / Alert)</option>
+            </select>
+          </label>
+          <label class="field">Idempotency Key
+            <input id="enr-idemp" value="IDEMP-DEMO-001">
+          </label>
+        </div>
+        <div class="form-row">
+          <label class="field">Tuition Fee (VND)
+            <input id="enr-fee" type="number" value="8500000">
+          </label>
+          <label class="field">Paid Amount (VND)
+            <input id="enr-paid" type="number" value="3500000">
+          </label>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="submitEnrollment(false)">Submit Enrollment</button>
+          <button class="btn" onclick="submitEnrollment(true)">Replay Same Idempotency Key (HTTP 200)</button>
+          <button class="btn btn-sm" onclick="newIdempKey()">New Key</button>
+        </div>
+        <div id="oms-toast" class="toast"></div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>Latest API Envelope Response</span>
+          <span class="badge badge-muted" id="oms-status-pill">Idle</span>
+        </h2>
+        <p class="desc">Real-time <code>snake_case</code> JSON Envelope returned by the standalone server.</p>
+        <pre class="json-box" id="oms-json">{ "hint": "Click a preset and Submit Enrollment to inspect the JSON Envelope." }</pre>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span>Enrollment Orders (Inline Approval &amp; VietQR Payment Webhook)</span></h2>
+      <p class="desc">Approve or reject <code>PENDING_APPROVAL</code> orders via Telegram callback (idempotent on double-click), or settle remaining balance to trigger simulated E-Invoice issuance.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Order</th>
+              <th>Student</th>
+              <th>Classroom</th>
+              <th>Total / Paid</th>
+              <th>Status</th>
+              <th>Reserved Kits</th>
+              <th>E-Invoice</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="orders-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: LMS & BR-03 -->
+  <section id="tab-lms" class="tab-panel">
+    <div class="grid-2">
+      <div class="card">
+        <h2>
+          <span>BR-03 Part 1: Session Completion &amp; Auto-Attendance</span>
+          <span class="badge badge-info">SES-20261212-01</span>
+        </h2>
+        <p class="desc">Requires <strong>instructor check-in</strong> AND <strong>&ge; 80% marked attendance</strong> before unlocking eLearning (<code>PRESENT</code> only) and syncing <code>hr.attendance</code> (<code>LMS_AUTO_SYNC</code>).</p>
+        <div id="session-summary" style="margin-bottom:12px;font-size:0.86rem;"></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="instructorCheckin()">1. Instructor Check-In (/checkin)</button>
+          <button class="btn btn-danger" onclick="completeSession(79)">2a. Complete at 79% (Blocked)</button>
+          <button class="btn btn-success" onclick="completeSession(80)">2b. Complete at 80% (Pass)</button>
+        </div>
+        <div id="lms-toast" class="toast"></div>
+
+        <h3 style="font-size:0.9rem;margin:16px 0 8px 0;">Session Attendance Roster</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Student</th><th>Status</th><th>eLearning Unlocked</th></tr>
+            </thead>
+            <tbody id="roster-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>BR-03 Part 2: Employee Offboarding Asset Guard</span>
+          <span class="badge badge-warn">EMP-GV-012</span>
+        </h2>
+        <p class="desc">Blocks setting <code>employment_status = OFFBOARDED</code> while the employee holds any <code>ams.asset</code> in state not in (<code>AVAILABLE</code>, <code>RETIRED</code>).</p>
+        <div id="employee-summary" style="margin-bottom:12px;font-size:0.86rem;"></div>
+        <div class="btn-row">
+          <button class="btn btn-danger" onclick="attemptOffboard('EMP-GV-012')">Attempt Offboard (EMP-GV-012)</button>
+          <button class="btn btn-success" onclick="returnAllAssets('EMP-GV-012')">Return All Assets to AVAILABLE</button>
+        </div>
+        <div id="hrm-toast" class="toast"></div>
+
+        <h3 style="font-size:0.9rem;margin:16px 0 8px 0;">Assets Currently Held by EMP-GV-012</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Asset</th><th>State</th><th>QR Hash (Prefix)</th><th>Action</th></tr>
+            </thead>
+            <tbody id="custody-tbody"></tbody>
+          </table>
+        </div>
+
+        <h3 style="font-size:0.9rem;margin:16px 0 8px 0;">Auto-Synced HR Attendance (<code>LMS_AUTO_SYNC</code>)</h3>
+        <div id="hr-att-box" class="empty-note">No synced attendance records yet.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: AMS & AP -->
+  <section id="tab-ams" class="tab-panel">
+    <div class="grid-2">
+      <div class="card">
+        <h2>
+          <span>FR-AMS-01: GRN Validation &amp; SHA-256 QR Generation</span>
+          <span class="badge badge-info">Idempotent per GRN</span>
+        </h2>
+        <p class="desc">Auto-creates 1 <code>ams.asset</code> per received unit with unique 64-char SHA-256 <code>qr_hash</code>. Clicking validate again triggers an idempotent skip (0 duplicates).</p>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="validateGrn('PO-2026-0032', 'WH/IN/00046')">Validate GRN WH/IN/00046 (8 Kits · PO-0032)</button>
+          <button class="btn" onclick="validateGrn('PO-2026-0031', 'WH/IN/00045')">Validate GRN WH/IN/00045 (10 Kits · PO-0031)</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-warn" onclick="runDepreciation(1)">Run Monthly Depreciation (1 mo)</button>
+          <button class="btn btn-warn" onclick="runDepreciation(24)">Fast-Forward 24 mo (Test Cap BUG-012)</button>
+        </div>
+        <div id="ams-toast" class="toast"></div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>3-Way AP Procurement Bridge (Seed POs)</span>
+          <span class="badge badge-purple">PO-2026-0031 &amp; PO-2026-0032</span>
+        </h2>
+        <p class="desc">Inspect PO/GRN feeds exposed to the AP Engine, including partial delivery <code>PO-2026-0032</code> (8/10 received).</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>PO Number</th><th>Ordered / GRN</th><th>AP Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="po-tbody"></tbody>
+          </table>
+        </div>
+        <div id="ap-toast" class="toast"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span>AMS Asset Inventory &amp; Depreciation Ledger</span><span class="badge badge-muted" id="asset-count-badge">0 items</span></h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Asset Code</th>
+              <th>Category</th>
+              <th>Branch</th>
+              <th>State</th>
+              <th>Class / Custodian</th>
+              <th>Usage Hrs</th>
+              <th>Accum. Depr. / Purchase</th>
+              <th>SHA-256 QR Hash</th>
+            </tr>
+          </thead>
+          <tbody id="assets-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: RBAC & INSPECTOR -->
+  <section id="tab-rbac" class="tab-panel">
+    <div class="card">
+      <h2><span>5-Group Least-Privilege RBAC Matrix</span><span class="badge badge-up">base.group_user = Read-Only (1,0,0,0)</span></h2>
+      <p class="desc">Aligned 1:1 with <code>addons/steam_erp_core/security/steam_erp_security.xml</code> and <code>ir.model.access.csv</code>.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Group ID</th>
+              <th>Role</th>
+              <th>lms.classroom</th>
+              <th>lms.session</th>
+              <th>lms.session.attendance</th>
+              <th>ams.asset</th>
+              <th>Least-Privilege Rationale</th>
+            </tr>
+          </thead>
+          <tbody id="rbac-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>Live JSON Envelope Inspector</span>
+        <button class="btn btn-sm btn-danger" onclick="resetDemo()">Reset Demo State</button>
+      </h2>
+      <p class="desc">Displays the most recent REST API calls, HTTP status codes, request bodies, and <code>snake_case</code> Envelope responses.</p>
+      <div id="audit-log-box"></div>
+    </div>
+  </section>
+
+  <footer>
+    STEAM ERP Core (<code>project-1-odoo-core</code>) · Pure Python 3 Stdlib Interactive Demo · No Docker or External Dependencies Required
+  </footer>
+</div>
+
+<script>
+  let appState = null;
+
+  const fmtVnd = (n) => Number(n || 0).toLocaleString('en-US') + ' VND';
+
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function stateBadge(st) {
+    const map = {
+      AVAILABLE: 'badge-up',
+      CONFIRMED: 'badge-up',
+      PAID_FULL: 'badge-up',
+      COMPLETED: 'badge-up',
+      READY_TO_PAY: 'badge-up',
+      MATCHED: 'badge-up',
+      ACTIVE: 'badge-up',
+      RESERVED: 'badge-info',
+      IN_PROGRESS: 'badge-info',
+      OPEN: 'badge-info',
+      PRESENT: 'badge-up',
+      ASSIGNED: 'badge-purple',
+      PENDING_APPROVAL: 'badge-warn',
+      DISCREPANCY: 'badge-warn',
+      SCHEDULED: 'badge-muted',
+      NOT_MATCHED: 'badge-muted',
+      ABSENT: 'badge-danger',
+      UNMARKED: 'badge-warn',
+      CANCELLED: 'badge-danger',
+      OFFBOARDED: 'badge-danger',
+      MAINTENANCE: 'badge-warn',
+      RETIRED: 'badge-muted',
+    };
+    const cls = map[st] || 'badge-muted';
+    return `<span class="badge ${cls}">${esc(st)}</span>`;
+  }
+
+  function showToast(id, kind, text) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.className = `toast show ${kind}`;
+    el.textContent = text;
+  }
+
+  function switchTab(name) {
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === name);
+    });
+    document.querySelectorAll('.tab-panel').forEach(panel => {
+      panel.classList.toggle('active', panel.id === 'tab-' + name);
+    });
+  }
+
+  async function apiCall(method, url, body) {
+    const opts = { method, headers: { 'Content-Type': 'application/json' } };
+    if (body !== undefined) opts.body = JSON.stringify(body);
+    const res = await fetch(url, opts);
+    const json = await res.json();
+    return { status: res.status, json };
+  }
+
+  async function checkHealth() {
+    try {
+      const { status, json } = await apiCall('GET', '/api/v1/erp/health');
+      const badge = document.getElementById('health-badge');
+      if (status === 200 && json.success) {
+        badge.className = 'badge badge-up';
+        badge.textContent = '● UP (200)';
+      } else {
+        badge.className = 'badge badge-danger';
+        badge.textContent = '● ERROR';
+      }
+      document.getElementById('oms-json').textContent = JSON.stringify(json, null, 2);
+      await loadState();
+    } catch (e) {
+      document.getElementById('health-badge').className = 'badge badge-danger';
+      document.getElementById('health-badge').textContent = '● OFFLINE';
+    }
+  }
+
+  async function loadState() {
+    const { json } = await apiCall('GET', '/api/demo/state');
+    appState = json.data;
+    renderAll();
+  }
+
+  function renderAll() {
+    if (!appState) return;
+    const cls = appState.classrooms.find(c => c.code === 'CLS-HN01-T7CN');
+    document.getElementById('kpi-seats').textContent = cls ? `${cls.available_seats} / ${cls.max_capacity}` : '—';
+
+    const orders = appState.orders || [];
+    const pending = orders.filter(o => o.erp_enrollment_state === 'PENDING_APPROVAL').length;
+    document.getElementById('kpi-orders').textContent = orders.length;
+    document.getElementById('kpi-pending').textContent = `${pending} pending approval`;
+
+    const assets = appState.assets || [];
+    const avail = assets.filter(a => a.state === 'AVAILABLE').length;
+    const resv = assets.filter(a => a.state === 'RESERVED').length;
+    const asgn = assets.filter(a => a.state === 'ASSIGNED').length;
+    document.getElementById('kpi-assets').textContent = assets.length;
+    document.getElementById('kpi-assets-sub').textContent = `${avail} avail · ${resv} reserved · ${asgn} assigned`;
+    document.getElementById('asset-count-badge').textContent = `${assets.length} items`;
+
+    document.getElementById('kpi-sync').textContent = `${(appState.einvoices || []).length} / ${(appState.hr_attendances || []).length}`;
+    document.getElementById('kpi-alerts').textContent = (appState.alerts || []).length;
+
+    renderOrders();
+    renderLmsAndHrm();
+    renderAssetsAndPos();
+    renderRbacAndLogs();
+  }
+
+  function renderOrders() {
+    const tbody = document.getElementById('orders-tbody');
+    if (!appState.orders.length) {
+      tbody.innerHTML = '<tr><td colspan="8" class="empty-note">No enrollment orders yet. Use the presets above to test BR-01.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = appState.orders.map(o => {
+      const rem = Math.max(o.amount_total - o.erp_amount_paid, 0);
+      const kits = (o.reserved_asset_codes || []).join(', ') || '—';
+      const inv = o.einvoice_number ? `<span class="mono">${esc(o.einvoice_number)}</span>` : '—';
+      const actions = [];
+      if (o.erp_enrollment_state === 'PENDING_APPROVAL') {
+        actions.push(`<button class="btn btn-sm btn-success" onclick="approveOrder('${esc(o.order_name)}','${esc(o.approval_request_id || '')}','APPROVED')">Approve</button>`);
+        actions.push(`<button class="btn btn-sm btn-danger" onclick="approveOrder('${esc(o.order_name)}','${esc(o.approval_request_id || '')}','REJECTED')">Reject</button>`);
+      } else if (o.erp_enrollment_state === 'CONFIRMED') {
+        actions.push(`<button class="btn btn-sm btn-primary" onclick="approveOrder('${esc(o.order_name)}','${esc(o.approval_request_id || '')}','APPROVED')">Double-Tap Approve</button>`);
+      }
+      if (rem > 0 && o.erp_enrollment_state !== 'CANCELLED') {
+        actions.push(`<button class="btn btn-sm btn-warn" onclick="payOrder('${esc(o.order_name)}', ${rem})">Pay ${fmtVnd(rem)}</button>`);
+      }
+      return `<tr>
+        <td class="mono">${esc(o.order_name)}<br><span style="color:var(--muted);font-size:0.71rem">${esc(o.idempotency_key)}</span></td>
+        <td>${esc(o.student_name)}<br><span class="mono" style="color:var(--muted)">${esc(o.student_code)}</span></td>
+        <td class="mono">${esc(o.classroom_code)}</td>
+        <td>${fmtVnd(o.amount_total)}<br><span style="color:var(--muted);font-size:0.74rem">Paid: ${fmtVnd(o.erp_amount_paid)}</span></td>
+        <td>${stateBadge(o.erp_enrollment_state)}</td>
+        <td class="mono">${esc(kits)}</td>
+        <td>${inv}</td>
+        <td><div class="btn-row" style="margin:0">${actions.join('') || '—'}</div></td>
+      </tr>`;
+    }).join('');
+  }
+
+  function renderLmsAndHrm() {
+    const ses = appState.sessions.find(s => s.session_code === 'SES-20261212-01');
+    if (ses) {
+      document.getElementById('session-summary').innerHTML =
+        `State: ${stateBadge(ses.state)} &nbsp; Checked-In: <strong>${ses.instructor_checked_in ? 'YES' : 'NO'}</strong> &nbsp; Marked: <strong>${ses.marked_percent}%</strong> &nbsp; Classroom: <span class="mono">${esc(ses.classroom_code)}</span>`;
+      document.getElementById('roster-tbody').innerHTML = ses.roster.map(r => `
+        <tr>
+          <td>${esc(r.student_name)}</td>
+          <td>${stateBadge(r.status)}</td>
+          <td>${r.content_unlocked ? '<span class="badge badge-up">UNLOCKED</span>' : '<span class="badge badge-muted">LOCKED</span>'}</td>
+        </tr>`).join('');
+    }
+
+    const emp = appState.employees.find(e => e.employee_code === 'EMP-GV-012');
+    if (emp) {
+      document.getElementById('employee-summary').innerHTML =
+        `Employee: <strong>${esc(emp.name)}</strong> (<span class="mono">${esc(emp.employee_code)}</span>) &nbsp; Telegram ID: <span class="mono">${esc(emp.telegram_user_id)}</span> &nbsp; Status: ${stateBadge(emp.employment_status)}`;
+    }
+
+    const held = appState.assets.filter(a => a.custodian_employee_code === 'EMP-GV-012' && !['AVAILABLE', 'RETIRED'].includes(a.state));
+    const ct = document.getElementById('custody-tbody');
+    if (!held.length) {
+      ct.innerHTML = '<tr><td colspan="4" class="empty-note">Zero unreturned assets held — offboarding is clear!</td></tr>';
+    } else {
+      ct.innerHTML = held.map(a => `
+        <tr>
+          <td class="mono">${esc(a.asset_code)}</td>
+          <td>${stateBadge(a.state)}</td>
+          <td class="mono">${esc(a.qr_hash.slice(0, 14))}…</td>
+          <td><button class="btn btn-sm btn-success" onclick="returnSingleAsset('${esc(a.asset_code)}')">Return</button></td>
+        </tr>`).join('');
+    }
+
+    const attBox = document.getElementById('hr-att-box');
+    if (!appState.hr_attendances.length) {
+      attBox.innerHTML = '<div class="empty-note">No synced attendance records yet.</div>';
+    } else {
+      attBox.innerHTML = appState.hr_attendances.map(a =>
+        `<div class="log-item"><span class="badge badge-up">${esc(a.source)}</span> &nbsp;<span class="mono">${esc(a.session_code)}</span> · ${esc(a.employee_code)} · ${a.duration_hours}h</div>`
+      ).join('');
+    }
+  }
+
+  function renderAssetsAndPos() {
+    document.getElementById('assets-tbody').innerHTML = appState.assets.map(a => `
+      <tr>
+        <td class="mono">${esc(a.asset_code)}</td>
+        <td><span class="badge badge-info">${esc(a.category)}</span></td>
+        <td class="mono">${esc(a.branch_code)}</td>
+        <td>${stateBadge(a.state)}</td>
+        <td class="mono">${esc(a.reserved_classroom_code || '—')} / ${esc(a.custodian_employee_code || '—')}</td>
+        <td>${a.usage_hours}h / ${a.maintenance_threshold_hours}h</td>
+        <td>${fmtVnd(a.accumulated_depreciation)}<br><span style="color:var(--muted);font-size:0.72rem">of ${fmtVnd(a.purchase_value)}</span></td>
+        <td class="mono">${esc(a.qr_hash.slice(0, 16))}…</td>
+      </tr>`).join('');
+
+    document.getElementById('po-tbody').innerHTML = appState.purchase_orders.map(po => {
+      const ord = po.po_lines[0]?.ordered_qty || 0;
+      const rec = po.grn_documents[0]?.received_lines[0]?.received_qty || 0;
+      const grn = po.grn_documents[0]?.grn_number || '';
+      const targetStatus = ord === rec ? 'READY_TO_PAY' : 'DISCREPANCY';
+      return `<tr>
+        <td class="mono">${esc(po.po_number)}<br><span style="color:var(--muted);font-size:0.72rem">${esc(grn)}</span></td>
+        <td>${rec} / ${ord}</td>
+        <td>${stateBadge(po.ap_reconciliation_status)}</td>
+        <td><div class="btn-row" style="margin:0">
+          <button class="btn btn-sm" onclick="fetchPoSummary('${esc(po.po_number)}')">GET Summary</button>
+          <button class="btn btn-sm ${targetStatus === 'READY_TO_PAY' ? 'btn-success' : 'btn-warn'}" onclick="sendApCallback('${esc(po.po_number)}','${targetStatus}')">Mark ${targetStatus}</button>
+        </div></td>
+      </tr>`;
+    }).join('');
+  }
+
+  function renderRbacAndLogs() {
+    document.getElementById('rbac-tbody').innerHTML = appState.rbac_matrix.map(r => `
+      <tr>
+        <td class="mono">${esc(r.group_id)}</td>
+        <td><strong>${esc(r.role)}</strong></td>
+        <td class="mono">${esc(r.classroom)}</td>
+        <td class="mono">${esc(r.session)}</td>
+        <td class="mono">${esc(r.attendance)}</td>
+        <td class="mono">${esc(r.asset)}</td>
+        <td style="color:var(--muted)">${esc(r.rationale)}</td>
+      </tr>`).join('');
+
+    const box = document.getElementById('audit-log-box');
+    if (!appState.audit_log.length) {
+      box.innerHTML = '<div class="empty-note">No API calls recorded yet.</div>';
+      return;
+    }
+    box.innerHTML = appState.audit_log.map(item => `
+      <div class="log-item">
+        <div class="log-head">
+          <div><span class="badge ${item.status < 400 ? 'badge-up' : 'badge-danger'}">${item.status}</span> <strong>${esc(item.method)}</strong> <span class="mono">${esc(item.path)}</span></div>
+          <span style="color:var(--muted)" class="mono">${esc(item.timestamp)}</span>
+        </div>
+        <pre class="json-box" style="max-height:190px">${esc(JSON.stringify({ request: item.request, response: item.response }, null, 2))}</pre>
+      </div>`).join('');
+  }
+
+  function newIdempKey() {
+    document.getElementById('enr-idemp').value = 'IDEMP-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+  }
+
+  function applyPreset(kind) {
+    newIdempKey();
+    if (kind === 'paid') {
+      document.getElementById('enr-class').value = 'CLS-HN01-T7CN';
+      document.getElementById('enr-fee').value = 8500000;
+      document.getElementById('enr-paid').value = 8500000;
+      document.getElementById('enr-name').value = 'Phạm Bảo Ngọc';
+      document.getElementById('enr-phone').value = '0901112233';
+    } else if (kind === 'exact') {
+      document.getElementById('enr-class').value = 'CLS-HN01-T7CN';
+      document.getElementById('enr-fee').value = 8500000;
+      document.getElementById('enr-paid').value = 3500000;
+      document.getElementById('enr-name').value = 'Nguyễn Minh An';
+      document.getElementById('enr-phone').value = '0912345678';
+    } else if (kind === 'over') {
+      document.getElementById('enr-class').value = 'CLS-HN01-T7CN';
+      document.getElementById('enr-fee').value = 8500000;
+      document.getElementById('enr-paid').value = 3499999;
+      document.getElementById('enr-name').value = 'Trần Gia Huy';
+      document.getElementById('enr-phone').value = '0988776655';
+    } else if (kind === 'shortage') {
+      document.getElementById('enr-class').value = 'CLS-HN02-EMPTY';
+      document.getElementById('enr-fee').value = 8500000;
+      document.getElementById('enr-paid').value = 5000000;
+      document.getElementById('enr-name').value = 'Vũ Thảo My';
+      document.getElementById('enr-phone').value = '0977554433';
+    }
+  }
+
+  async function submitEnrollment(isReplay) {
+    const payload = {
+      idempotency_key: document.getElementById('enr-idemp').value.trim(),
+      source_channel: 'DEMO_WEB_UI',
+      student: {
+        full_name: document.getElementById('enr-name').value.trim(),
+        phone: document.getElementById('enr-phone').value.trim(),
+      },
+      course_code: 'STEAM-ROBOTICS-101',
+      classroom_code: document.getElementById('enr-class').value,
+      tuition_fee: Number(document.getElementById('enr-fee').value),
+      paid_amount: Number(document.getElementById('enr-paid').value),
+    };
+    const { status, json } = await apiCall('POST', '/api/v1/erp/oms/enrollments', payload);
+    document.getElementById('oms-json').textContent = JSON.stringify(json, null, 2);
+    const pill = document.getElementById('oms-status-pill');
+    pill.textContent = `HTTP ${status} · ${json.code}`;
+    pill.className = 'badge ' + (status === 202 ? 'badge-warn' : status < 400 ? 'badge-up' : 'badge-danger');
+    showToast('oms-toast', status === 202 ? 'warn' : status < 400 ? 'ok' : 'err',
+      `[${status}] ${json.code}: ${json.message}` + (isReplay ? ' (Replay checked)' : ''));
+    await loadState();
+  }
+
+  async function approveOrder(orderName, aprId, decision) {
+    const { status, json } = await apiCall('POST', '/api/v1/erp/bpm/approvals/decision', {
+      approval_request_id: aprId,
+      approval_type: 'TUITION_CREDIT_LIMIT',
+      reference_code: orderName,
+      decision,
+      approver_name: 'Trần Quốc Bảo',
+      note: 'Demo UI decision',
+    });
+    document.getElementById('oms-json').textContent = JSON.stringify(json, null, 2);
+    showToast('oms-toast', status < 400 ? 'ok' : 'err', `[${status}] ${json.code}: ${json.message}`);
+    await loadState();
+  }
+
+  async function payOrder(orderName, amount) {
+    const { status, json } = await apiCall('POST', '/api/v1/erp/oms/payments/webhook', {
+      idempotency_key: 'PAY-' + orderName + '-' + Math.random().toString(36).slice(2, 6).toUpperCase(),
+      order_name: orderName,
+      amount,
+      gateway: 'VIETQR',
+      transaction_ref: 'FT' + Date.now(),
+    });
+    document.getElementById('oms-json').textContent = JSON.stringify(json, null, 2);
+    showToast('oms-toast', status < 400 ? 'ok' : 'err', `[${status}] ${json.code}: ${json.message}`);
+    await loadState();
+  }
+
+  async function instructorCheckin() {
+    const { status, json } = await apiCall('POST', '/api/v1/erp/hrm/instructor-checkin', {
+      instructor_code: 'EMP-GV-012',
+      session_code: 'SES-20261212-01',
+      classroom_code: 'CLS-HN01-T7CN',
+    });
+    showToast('lms-toast', status < 400 ? 'ok' : 'err', `[${status}] ${json.code}: ${json.message}`);
+    await loadState();
+  }
+
+  async function completeSession(pct) {
+    const { status, json } = await apiCall('POST', '/api/demo/lms/complete-session', {
+      session_code: 'SES-20261212-01',
+      marked_percent: pct,
+    });
+    showToast('lms-toast', status < 400 ? 'ok' : 'err', `[${status}] ${json.code}: ${json.message}`);
+    await loadState();
+  }
+
+  async function attemptOffboard(empCode) {
+    const { status, json } = await apiCall('POST', '/api/demo/hrm/offboard', { employee_code: empCode });
+    showToast('hrm-toast', status < 400 ? 'ok' : 'err', `[${status}] ${json.code}: ${json.message}`);
+    await loadState();
+  }
+
+  async function returnSingleAsset(assetCode) {
+    const { status, json } = await apiCall('POST', '/api/demo/ams/return-asset', { asset_code: assetCode });
+    showToast('hrm-toast', status < 400 ? 'ok' : 'err', `[${status}] ${json.code}: ${json.message}`);
+    await loadState();
+  }
+
+  async function returnAllAssets(empCode) {
+    const { status, json } = await apiCall('POST', '/api/demo/ams/return-asset', { employee_code: empCode });
+    showToast('hrm-toast', status < 400 ? 'ok' : 'err', `[${status}] ${json.code}: ${json.message}`);
+    await loadState();
+  }
+
+  async function validateGrn(poNumber, grnNumber) {
+    const { status, json } = await apiCall('POST', '/api/demo/grn/validate', {
+      po_number: poNumber,
+      grn_number: grnNumber,
+    });
+    showToast('ams-toast', json.data?.idempotent_skip ? 'warn' : status < 400 ? 'ok' : 'err',
+      `[${status}] ${json.code}: ${json.message}`);
+    await loadState();
+  }
+
+  async function runDepreciation(cycles) {
+    const { status, json } = await apiCall('POST', '/api/demo/ams/depreciate', { cycles });
+    showToast('ams-toast', status < 400 ? 'ok' : 'err', `[${status}] ${json.code}: ${json.message}`);
+    await loadState();
+  }
+
+  async function fetchPoSummary(poNumber) {
+    const { status, json } = await apiCall('GET', `/api/v1/erp/procurement/po-grn-summary/${encodeURIComponent(poNumber)}`);
+    document.getElementById('oms-json').textContent = JSON.stringify(json, null, 2);
+    const rec = json.data?.grn_documents?.[0]?.received_lines?.[0]?.received_qty;
+    const ord = json.data?.po_lines?.[0]?.ordered_qty;
+    showToast('ap-toast', status < 400 ? 'ok' : 'err',
+      `[${status}] ${poNumber}: received ${rec} / ordered ${ord}. Check Inspector tab for full Envelope.`);
+    await loadState();
+  }
+
+  async function sendApCallback(poNumber, apStatus) {
+    const { status, json } = await apiCall('POST', '/api/v1/erp/procurement/reconciliation-callback', {
+      po_number: poNumber,
+      reconciliation_id: 'REC-' + poNumber,
+      supplier_invoice_number: 'HD-VT-' + poNumber.slice(-4),
+      match_status: apStatus === 'READY_TO_PAY' ? 'MATCHED' : 'DISCREPANCY',
+      payment_authorization: apStatus === 'READY_TO_PAY' ? 'READY_TO_PAY' : 'HOLD',
+      audit_hash: 'demo_sha256_' + poNumber.toLowerCase().replace(/-/g, ''),
+      discrepancies: apStatus === 'DISCREPANCY' ? [{ field: 'received_qty', ordered: 10, received: 8 }] : [],
+    });
+    showToast('ap-toast', status < 400 ? 'ok' : 'err', `[${status}] ${json.code}: ${json.message}`);
+    await loadState();
+  }
+
+  async function resetDemo() {
+    const { json } = await apiCall('POST', '/api/demo/reset', {});
+    document.getElementById('oms-json').textContent = JSON.stringify(json, null, 2);
+    ['oms-toast', 'lms-toast', 'hrm-toast', 'ams-toast', 'ap-toast'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.className = 'toast';
+    });
+    await loadState();
+  }
+
+  checkHealth();
+</script>
+</body>
+</html>
