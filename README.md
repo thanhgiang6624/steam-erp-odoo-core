@@ -79,7 +79,7 @@ Defined in [`steam_erp_security.xml`](./addons/steam_erp_core/security/steam_erp
 
 ## 5. REST API Contracts (9 Endpoints)
 
-All payloads use **`snake_case` JSON**, **Envelope Pattern** (`success`, `code`, `message`, `data`/`errors`, `timestamp`), constant-time `X-Internal-Api-Key` auth, and `X-Idempotency-Key` protection (full JSON schemas in [`docs/03_API_DATA_AND_ERROR_SPEC.md`](./docs/03_API_DATA_AND_ERROR_SPEC.md)):
+All payloads use **`snake_case` JSON**, **Envelope Pattern** (`success`, `code`, `message`, `data`/`errors`, `timestamp`), constant-time `X-Internal-Api-Key` auth, and `X-Idempotency-Key` protection (full JSON schemas in [`docs/API_SPEC.md`](./docs/API_SPEC.md)):
 
 | Direction | Peer Service | Endpoint | Purpose |
 | :--- | :--- | :--- | :--- |
@@ -122,11 +122,11 @@ python -m unittest discover -s tests -v
 
 | # | Deliverable | Discipline | Contents |
 | :-: | :--- | :--- | :--- |
-| 1 | [`docs/01_BRD_AND_PROCESS_FLOW.md`](./docs/01_BRD_AND_PROCESS_FLOW.md) | `BA` | Problem Statement, BO/KPIs, Scope (In/Out), RACI, As-Is vs To-Be Mermaid Flows, `BR-01`–`BR-03`, `FR-AMS-01`, NFRs |
-| 2 | [`docs/02_USER_STORIES_AND_AC.md`](./docs/02_USER_STORIES_AND_AC.md) | `BA` | 10 INVEST User Stories + Gherkin AC (`Given/When/Then`), Boundary Edge Cases, Decision Tables & Screen/Field Specs |
-| 3 | [`docs/03_API_DATA_AND_ERROR_SPEC.md`](./docs/03_API_DATA_AND_ERROR_SPEC.md) | `DEV / BA` | Mermaid `erDiagram`, 5-Group RBAC Matrix, State Machines, Full 9 REST API JSON Contracts, Crons & Error Catalog |
-| 4 | [`docs/04_RTM.csv`](./docs/04_RTM.csv) | `BA ↔ TEST` | Requirements Traceability Matrix (`FR`/`BR`/`NFR` → Model/API → RBAC → `TC-*` IDs) |
-| 5 | [`docs/05_TEST_CASES.csv`](./docs/05_TEST_CASES.csv) | `TEST` | Comprehensive Functional, Boundary, Security, API & Integration Test Cases with concrete Test Data (RFC 4180) |
-| 6 | [`docs/06_UAT_AND_DEFECT_LOG.md`](./docs/06_UAT_AND_DEFECT_LOG.md) | `BA ↔ DEV ↔ TEST` | Defect Log (`BUG-001`, `BUG-008`–`BUG-012`), Live Demo Script, UAT Sign-Off, Residual Risks & 5 STAR Interview Bullets |
+| 1 | [`docs/BRD.md`](./docs/BRD.md) | `BA` | Problem Statement, BO/KPIs, Scope (In/Out), RACI, As-Is vs To-Be Mermaid Flows, `BR-01`–`BR-03`, `FR-AMS-01`, NFRs |
+| 2 | [`docs/SRS.md`](./docs/SRS.md) | `BA` | 10 INVEST User Stories + Gherkin AC (`Given/When/Then`), Boundary Edge Cases, Decision Tables & Screen/Field Specs |
+| 3 | [`docs/API_SPEC.md`](./docs/API_SPEC.md) | `DEV / BA` | Mermaid `erDiagram`, 5-Group RBAC Matrix, State Machines, Full 9 REST API JSON Contracts, Crons & Error Catalog |
+| 4 | [`docs/RTM.csv`](./docs/RTM.csv) | `BA ↔ TEST` | Requirements Traceability Matrix (`FR`/`BR`/`NFR` → Model/API → RBAC → `TC-*` IDs) |
+| 5 | [`docs/TEST_CASES.csv`](./docs/TEST_CASES.csv) | `TEST` | Comprehensive Functional, Boundary, Security, API & Integration Test Cases with concrete Test Data (RFC 4180) |
+| 6 | [`docs/UAT_REPORT.md`](./docs/UAT_REPORT.md) | `BA ↔ DEV ↔ TEST` | Defect Log (`BUG-001`, `BUG-008`–`BUG-012`), Live Demo Script, UAT Sign-Off, Residual Risks & 5 STAR Interview Bullets |
 
 CI Workflow: [`.github/workflows/ci.yml`](./.github/workflows/ci.yml)

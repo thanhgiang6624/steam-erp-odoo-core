@@ -3,7 +3,7 @@
 **Document ID:** `SPEC-ERP-CORE-001`  
 **Module:** `addons/steam_erp_core` (Odoo 17 Community / PostgreSQL 15)  
 **Artifact Type:** `[DEV / Architecture Specification]`  
-**Related Docs:** [01_BRD_AND_PROCESS_FLOW.md](./01_BRD_AND_PROCESS_FLOW.md) | [02_USER_STORIES_AND_AC.md](./02_USER_STORIES_AND_AC.md) | [04_RTM.csv](./04_RTM.csv) | [05_TEST_CASES.csv](./05_TEST_CASES.csv) | [06_UAT_AND_DEFECT_LOG.md](./06_UAT_AND_DEFECT_LOG.md)
+**Related Docs:** [BRD.md](./BRD.md) | [SRS.md](./SRS.md) | [RTM.csv](./RTM.csv) | [TEST_CASES.csv](./TEST_CASES.csv) | [UAT_REPORT.md](./UAT_REPORT.md)
 
 ---
 

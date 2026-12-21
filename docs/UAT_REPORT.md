@@ -4,7 +4,7 @@
 **Module:** `addons/steam_erp_core` (Odoo 17 Community / PostgreSQL 15)  
 **Assessment Date:** `2026-12-21`  
 **Artifact Type:** `[BA ↔ DEV ↔ TEST Deliverable]`  
-**Related Docs:** [01_BRD_AND_PROCESS_FLOW.md](./01_BRD_AND_PROCESS_FLOW.md) | [02_USER_STORIES_AND_AC.md](./02_USER_STORIES_AND_AC.md) | [03_API_DATA_AND_ERROR_SPEC.md](./03_API_DATA_AND_ERROR_SPEC.md) | [04_RTM.csv](./04_RTM.csv) | [05_TEST_CASES.csv](./05_TEST_CASES.csv)
+**Related Docs:** [BRD.md](./BRD.md) | [SRS.md](./SRS.md) | [API_SPEC.md](./API_SPEC.md) | [RTM.csv](./RTM.csv) | [TEST_CASES.csv](./TEST_CASES.csv)
 
 ---
 

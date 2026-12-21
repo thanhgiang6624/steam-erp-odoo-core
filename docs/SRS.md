@@ -4,7 +4,7 @@
 **Module:** `addons/steam_erp_core` (Odoo 17 Community)  
 **Standards:** INVEST User Stories, Gherkin (`Given / When / Then`), Decision Tables & Field Validation Specs  
 **Artifact Type:** `[BA Document]`  
-**Related Docs:** [01_BRD_AND_PROCESS_FLOW.md](./01_BRD_AND_PROCESS_FLOW.md) | [03_API_DATA_AND_ERROR_SPEC.md](./03_API_DATA_AND_ERROR_SPEC.md) | [04_RTM.csv](./04_RTM.csv) | [05_TEST_CASES.csv](./05_TEST_CASES.csv) | [06_UAT_AND_DEFECT_LOG.md](./06_UAT_AND_DEFECT_LOG.md)
+**Related Docs:** [BRD.md](./BRD.md) | [API_SPEC.md](./API_SPEC.md) | [RTM.csv](./RTM.csv) | [TEST_CASES.csv](./TEST_CASES.csv) | [UAT_REPORT.md](./UAT_REPORT.md)
 
 ---
 
